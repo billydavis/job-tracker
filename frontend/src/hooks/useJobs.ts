@@ -43,6 +43,7 @@ export function useCreateJobMutation() {
     mutationFn: createJob,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: jobsQueryKey })
+      queryClient.invalidateQueries({ queryKey: ['jobStats'] })
     },
   })
 }
