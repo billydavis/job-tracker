@@ -5,15 +5,32 @@ interface ChartColors {
   mutedForeground: string
   cardBackground: string
   cardBorder: string
+  statusColors: Record<string, string>
+  locationColors: Record<string, string>
 }
 
 function read(): ChartColors {
-  const rootStyle = getComputedStyle(document.documentElement)
+  const s = getComputedStyle(document.documentElement)
+  const v = (key: string) => s.getPropertyValue(key).trim()
   return {
-    foreground: rootStyle.getPropertyValue('--foreground').trim(),
-    mutedForeground: rootStyle.getPropertyValue('--muted-foreground').trim(),
-    cardBackground: rootStyle.getPropertyValue('--card').trim(),
-    cardBorder: rootStyle.getPropertyValue('--border').trim(),
+    foreground: v('--foreground'),
+    mutedForeground: v('--muted-foreground'),
+    cardBackground: v('--card'),
+    cardBorder: v('--border'),
+    statusColors: {
+      waiting: v('--status-waiting'),
+      applied: v('--status-applied'),
+      interview: v('--status-interview'),
+      offer: v('--status-offer'),
+      negotiation: v('--status-negotiation'),
+      rejected: v('--status-rejected'),
+      ghosted: v('--status-ghosted'),
+    },
+    locationColors: {
+      'on-site': v('--location-on-site'),
+      remote: v('--location-remote'),
+      hybrid: v('--location-hybrid'),
+    },
   }
 }
 

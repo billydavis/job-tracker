@@ -43,22 +43,22 @@ export default function NotesPanel({ jobId, defaultOpen = false }: Props) {
     <div className="mt-2">
       <button
         onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+        className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors"
       >
         <span>{open ? '▾' : '▸'}</span>
         <span>{notes.length === 0 ? 'Add note' : `${notes.length} note${notes.length > 1 ? 's' : ''}`}</span>
       </button>
 
       {open && (
-        <div className="mt-2 space-y-2 pl-3 border-l-2 border-gray-200 dark:border-gray-600">
-          {isLoading && <p className="text-xs text-gray-400">Loading…</p>}
+        <div className="mt-2 space-y-2 pl-3 border-l-2 border-border">
+          {isLoading && <p className="text-xs text-muted-foreground">Loading…</p>}
 
           {notes.map(note => (
             <div key={note._id} className="flex items-start gap-2">
               {editingId === note._id ? (
                 <>
                   <textarea
-                    className="flex-1 text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white px-2 py-1 resize-none focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="flex-1 text-xs rounded border border-input bg-background text-foreground px-2 py-1 resize-none focus:outline-none focus:ring-1 focus:ring-ring"
                     rows={2}
                     value={editContent}
                     onChange={e => setEditContent(e.target.value)}
@@ -68,13 +68,13 @@ export default function NotesPanel({ jobId, defaultOpen = false }: Props) {
                     <button
                       onClick={() => handleUpdate(note._id!)}
                       disabled={updateMutation.isPending}
-                      className="text-xs text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50"
+                      className="text-xs text-primary hover:underline disabled:opacity-50"
                     >
                       Save
                     </button>
                     <button
                       onClick={() => setEditingId(null)}
-                      className="text-xs text-gray-400 hover:underline"
+                      className="text-xs text-muted-foreground hover:underline"
                     >
                       Cancel
                     </button>
@@ -82,18 +82,18 @@ export default function NotesPanel({ jobId, defaultOpen = false }: Props) {
                 </>
               ) : (
                 <>
-                  <p className="flex-1 text-xs text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{note.content}</p>
+                  <p className="flex-1 text-xs text-foreground whitespace-pre-wrap">{note.content}</p>
                   <div className="flex flex-col gap-1 pt-0.5 shrink-0">
                     <button
                       onClick={() => startEdit(note._id!, note.content)}
-                      className="text-xs text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                      className="text-xs text-muted-foreground hover:text-primary transition-colors"
                     >
                       Edit
                     </button>
                     <button
                       onClick={() => handleDelete(note._id!)}
                       disabled={deleteMutation.isPending}
-                      className="text-xs text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
+                      className="text-xs text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
                     >
                       Del
                     </button>
@@ -105,7 +105,7 @@ export default function NotesPanel({ jobId, defaultOpen = false }: Props) {
 
           <form onSubmit={handleAdd} className="flex gap-2 pt-1">
             <input
-              className="flex-1 text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="flex-1 text-xs rounded border border-input bg-background text-foreground px-2 py-1 focus:outline-none focus:ring-1 focus:ring-ring"
               value={draft}
               onChange={e => setDraft(e.target.value)}
               placeholder="Add a note…"
@@ -113,7 +113,7 @@ export default function NotesPanel({ jobId, defaultOpen = false }: Props) {
             <button
               type="submit"
               disabled={createMutation.isPending || !draft.trim()}
-              className="text-xs px-2 py-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded transition-colors"
+              className="text-xs px-2 py-1 bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground rounded transition-colors"
             >
               Add
             </button>

@@ -5,15 +5,15 @@ const LOCATION_KEYS = ['on-site', 'remote', 'hybrid'] as const satisfies readonl
 /** Outlined pill styles for the job list (border + text + light tint). */
 export const LOCATION_LIST_BADGE_STYLES: Record<JobLocation, string> = {
   'on-site':
-    'border-sky-500 text-sky-950 bg-sky-100 dark:border-sky-600 dark:text-sky-300 dark:bg-sky-950/40',
+    'border-[oklch(0.62_0.14_200)] text-[oklch(0.32_0.16_200)] bg-[oklch(0.93_0.04_200)] dark:border-[oklch(0.54_0.12_200)] dark:text-[oklch(0.72_0.12_200)] dark:bg-[oklch(0.22_0.06_200)]',
   remote:
-    'border-emerald-600 text-emerald-950 bg-emerald-100 dark:border-emerald-600 dark:text-emerald-300 dark:bg-emerald-950/40',
+    'border-[oklch(0.60_0.16_148)] text-[oklch(0.32_0.18_148)] bg-[oklch(0.93_0.05_148)] dark:border-[oklch(0.54_0.14_148)] dark:text-[oklch(0.72_0.14_148)] dark:bg-[oklch(0.22_0.07_148)]',
   hybrid:
-    'border-violet-600 text-violet-950 bg-violet-100 dark:border-violet-600 dark:text-violet-300 dark:bg-violet-950/40',
+    'border-[oklch(0.58_0.16_270)] text-[oklch(0.34_0.18_270)] bg-[oklch(0.93_0.05_270)] dark:border-[oklch(0.52_0.14_270)] dark:text-[oklch(0.72_0.14_270)] dark:bg-[oklch(0.22_0.07_270)]',
 }
 
 const LOCATION_LIST_BADGE_FALLBACK =
-  'border-gray-400 text-gray-800 bg-gray-100 dark:border-gray-600 dark:text-gray-400 dark:bg-transparent'
+  'border-[oklch(0.72_0.008_258)] text-[oklch(0.38_0.008_258)] bg-[oklch(0.93_0.005_258)] dark:border-[oklch(0.38_0.010_258)] dark:text-[oklch(0.62_0.010_258)] dark:bg-transparent'
 
 const LOCATION_LIST_BADGE_BASE = 'text-xs rounded px-1.5 py-0.5 border shrink-0'
 
@@ -36,13 +36,20 @@ export const ALL_STATUSES: JobStatus[] = [
 ]
 
 export const STATUS_STYLES: Record<JobStatus, string> = {
-  waiting: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
-  applied: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
-  interview: 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400',
-  offer: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
-  negotiation: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
-  rejected: 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400',
-  ghosted: 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400',
+  waiting:
+    'bg-[oklch(0.93_0.006_258)] text-[oklch(0.42_0.010_258)] border-[oklch(0.62_0.010_258)] dark:bg-[oklch(0.26_0.010_258)] dark:text-[oklch(0.68_0.010_258)] dark:border-[oklch(0.42_0.010_258)]',
+  applied:
+    'bg-[oklch(0.92_0.06_258)] text-[oklch(0.40_0.20_258)] border-[oklch(0.60_0.14_258)] dark:bg-[oklch(0.24_0.08_258)] dark:text-[oklch(0.72_0.18_258)] dark:border-[oklch(0.44_0.12_258)]',
+  interview:
+    'bg-[oklch(0.92_0.06_285)] text-[oklch(0.38_0.20_285)] border-[oklch(0.58_0.14_285)] dark:bg-[oklch(0.24_0.08_285)] dark:text-[oklch(0.70_0.18_285)] dark:border-[oklch(0.44_0.12_285)]',
+  offer:
+    'bg-[oklch(0.92_0.06_145)] text-[oklch(0.38_0.18_145)] border-[oklch(0.58_0.14_145)] dark:bg-[oklch(0.24_0.08_145)] dark:text-[oklch(0.70_0.18_145)] dark:border-[oklch(0.44_0.12_145)]',
+  negotiation:
+    'bg-[oklch(0.93_0.10_75)] text-[oklch(0.44_0.20_75)] border-[oklch(0.60_0.18_75)] dark:bg-[oklch(0.26_0.08_75)] dark:text-[oklch(0.76_0.18_75)] dark:border-[oklch(0.46_0.14_75)]',
+  rejected:
+    'bg-[oklch(0.93_0.05_25)] text-[oklch(0.44_0.22_25)] border-[oklch(0.60_0.16_25)] dark:bg-[oklch(0.26_0.06_25)] dark:text-[oklch(0.70_0.20_25)] dark:border-[oklch(0.44_0.12_25)]',
+  ghosted:
+    'bg-[oklch(0.91_0.003_258)] text-[oklch(0.50_0.006_258)] border-[oklch(0.62_0.005_258)] dark:bg-[oklch(0.24_0.004_258)] dark:text-[oklch(0.62_0.006_258)] dark:border-[oklch(0.42_0.006_258)]',
 }
 
 export function formatAppliedDate(dateApplied?: string) {

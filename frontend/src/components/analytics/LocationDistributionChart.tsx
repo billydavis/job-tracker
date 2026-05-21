@@ -3,11 +3,6 @@ import { useChartColors } from '../../hooks/useChartColors'
 import type { JobStats } from '../../types'
 import AnalyticsCard from './AnalyticsCard'
 
-const LOCATION_COLORS: Record<string, string> = {
-  'on-site': '#3b82f6',
-  remote: '#16a34a',
-  hybrid: '#d97706',
-}
 
 const LOCATION_LABELS: Record<string, string> = {
   'on-site': 'On-site',
@@ -64,9 +59,9 @@ export default function LocationDistributionChart({ data, isLoading }: Props) {
   return (
     <AnalyticsCard title="Applications by Location">
       {isLoading ? (
-        <div className="h-64 bg-gray-100 dark:bg-gray-700 rounded-lg animate-pulse" />
+        <div className="h-64 rounded-lg bg-muted animate-pulse" />
       ) : chartData.length === 0 ? (
-        <div className="h-64 flex items-center justify-center text-gray-400 dark:text-gray-500 text-sm">
+        <div className="h-64 flex items-center justify-center text-muted-foreground text-sm">
           No data yet
         </div>
       ) : (
@@ -95,7 +90,7 @@ export default function LocationDistributionChart({ data, isLoading }: Props) {
               {chartData.map(entry => (
                 <Cell
                   key={entry.location}
-                  fill={LOCATION_COLORS[entry.location] ?? '#9ca3af'}
+                  fill={colors.locationColors[entry.location] ?? 'var(--muted-foreground)'}
                 />
               ))}
             </Bar>

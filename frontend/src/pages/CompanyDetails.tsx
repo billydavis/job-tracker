@@ -3,19 +3,17 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { useQueryClient } from '@tanstack/react-query'
 import MDEditor from '@uiw/react-md-editor'
 import ApplicationJobList from '../components/ApplicationJobList'
-import JobModal from '../components/JobModal'
 import PageHeader from '../components/layouts/PageHeader'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
-import { jobFormToApiPayload } from '../lib/jobFormPayload'
 import {
   companiesQueryKey,
   useCompaniesQuery,
   useCompanyQuery,
   useUpdateCompanyMutation,
 } from '../hooks/useCompanies'
-import { useDeleteJobMutation, useJobsQuery, useUpdateJobMutation } from '../hooks/useJobs'
-import type { Job, JobFormData, JobFilters, JobStatus } from '../types'
+import { useJobsQuery } from '../hooks/useJobs'
+import type { JobFilters } from '../types'
 
 /** API max per page; company detail loads all applications for this company in one request when ≤100. */
 const COMPANY_JOBS_LIMIT = 100
@@ -57,9 +55,6 @@ export default function CompanyDetails() {
   const [searchParams, setSearchParams] = useSearchParams()
   const jobPage = Math.max(1, parseInt(searchParams.get('page') ?? '1', 10) || 1)
   const prevCompanyIdRef = useRef('')
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editingJob, setEditingJob] = useState<Job | undefined>(undefined)
-
   useEffect(() => {
     if (prevCompanyIdRef.current && prevCompanyIdRef.current !== id) {
       setSearchParams((sp) => {
@@ -89,13 +84,7 @@ export default function CompanyDetails() {
   const { data: companies = [] } = useCompaniesQuery()
 
   const jobsFilters: JobFilters = useMemo(
-    () => ({
-      page: jobPage,
-      limit: COMPANY_JOBS_LIMIT,
-      search: '',
-      status: '',
-      companyId: id,
-    }),
+    () => ({ page: jobPage, limit: COMPANY_JOBS_LIMIT, search: '', status: '', companyId: id }),
     [id, jobPage],
   )
 
@@ -103,8 +92,6 @@ export default function CompanyDetails() {
     enabled: Boolean(id),
   })
 
-  const updateJobMutation = useUpdateJobMutation()
-  const deleteJobMutation = useDeleteJobMutation()
   const updateCompanyMutation = useUpdateCompanyMutation()
 
   const [markdownColorMode, setMarkdownColorMode] = useState<'light' | 'dark'>('light')
@@ -115,9 +102,7 @@ export default function CompanyDetails() {
   useEffect(() => {
     if (typeof document === 'undefined') return
     const root = document.documentElement
-    const updateMode = () => {
-      setMarkdownColorMode(root.classList.contains('dark') ? 'dark' : 'light')
-    }
+    const updateMode = () => setMarkdownColorMode(root.classList.contains('dark') ? 'dark' : 'light')
     updateMode()
     const observer = new MutationObserver(updateMode)
     observer.observe(root, { attributes: true, attributeFilter: ['class'] })
@@ -141,39 +126,9 @@ export default function CompanyDetails() {
   const total = jobsResponse?.total ?? 0
   const totalPages = jobsResponse?.totalPages ?? 1
 
-  async function handleModalSubmit(form: JobFormData) {
-    const payload = jobFormToApiPayload(form, { isEdit: Boolean(editingJob?._id) })
-    if (editingJob?._id) {
-      await updateJobMutation.mutateAsync({ id: editingJob._id, payload })
-      invalidateCompanyJobs()
-    }
-    setModalOpen(false)
-    setEditingJob(undefined)
-  }
-
-  function openEdit(j: Job) {
-    setEditingJob(j)
-    setModalOpen(true)
-  }
-
-  async function handleDelete(jobId: string) {
-    if (!confirm('Delete this job?')) return
-    await deleteJobMutation.mutateAsync(jobId)
-    invalidateCompanyJobs()
-  }
-
-  async function handleStatusChange(j: Job, status: JobStatus) {
-    if (!j._id) return
-    await updateJobMutation.mutateAsync({ id: j._id, payload: { status } })
-    invalidateCompanyJobs()
-  }
-
   function beginEditCompanyDetails() {
     if (!company) return
-    setDetailsForm({
-      website: company.website ?? '',
-      description: company.description ?? '',
-    })
+    setDetailsForm({ website: company.website ?? '', description: company.description ?? '' })
     setDetailsSaveError(null)
     setIsEditingDetails(true)
   }
@@ -204,19 +159,18 @@ export default function CompanyDetails() {
   }
 
   if (companyLoading) {
-    return <div className="text-slate-400 dark:text-slate-500">Loading company…</div>
+    return <div className="text-muted-foreground">Loading company…</div>
   }
 
   if (companyError || !company) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-red-600 dark:text-red-400">Could not load this company.</p>
+        <p className="text-sm text-destructive">Could not load this company.</p>
         <Button
           type="button"
           onClick={() => navigate(companiesIndexPath ?? '/jobs')}
           variant="outline"
           size="sm"
-          className="rounded-lg border-slate-300/90 bg-white/80 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
         >
           {companiesIndexPath ? 'Back to companies' : 'Back to applications'}
         </Button>
@@ -237,19 +191,16 @@ export default function CompanyDetails() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <Button
               type="button"
-              onClick={() => {
-                if (companiesIndexPath) navigate(companiesIndexPath)
-                else navigate(-1)
-              }}
+              onClick={() => { if (companiesIndexPath) navigate(companiesIndexPath); else navigate(-1) }}
               variant="ghost"
               size="sm"
-              className="h-auto px-0 text-sm text-slate-500 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400"
+              className="h-auto px-0 text-sm text-muted-foreground hover:text-primary"
             >
               ← Back
             </Button>
             <Link
               to={companiesIndexPath ?? '/companies'}
-              className="text-sm text-slate-500 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+              className="text-sm text-muted-foreground hover:text-primary transition-colors"
             >
               All companies
             </Link>
@@ -265,7 +216,6 @@ export default function CompanyDetails() {
                   disabled={updateCompanyMutation.isPending}
                   variant="outline"
                   size="sm"
-                  className="rounded-lg border-slate-300/90 bg-white/80 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
                 >
                   Cancel
                 </Button>
@@ -276,7 +226,7 @@ export default function CompanyDetails() {
                   variant="glassPrimary"
                   size="sm"
                 >
-                  {updateCompanyMutation.isPending ? 'Saving...' : 'Save'}
+                  {updateCompanyMutation.isPending ? 'Saving…' : 'Save'}
                 </Button>
               </>
             ) : (
@@ -286,12 +236,11 @@ export default function CompanyDetails() {
                   onClick={beginEditCompanyDetails}
                   variant="outline"
                   size="sm"
-                  className="rounded-lg border-slate-300/90 bg-white/80 text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
                 >
                   Edit details
                 </Button>
                 {company.website ? (
-                  <Button asChild variant="outline" size="sm" className="rounded-lg border-slate-300/90 bg-white/80 text-blue-600 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-blue-400 dark:hover:bg-white/10">
+                  <Button asChild variant="outline" size="sm">
                     <a href={company.website} target="_blank" rel="noreferrer">
                       Visit website ↗
                     </a>
@@ -303,44 +252,40 @@ export default function CompanyDetails() {
         }
       />
 
-      <div className="bg-white/70 dark:bg-slate-900/55 backdrop-blur-md rounded-xl border border-white/70 dark:border-white/10 p-5">
+      <div className="bg-card rounded-xl border border-border p-5">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-          <div className="rounded-lg border border-slate-200/80 px-3 py-2 dark:border-white/10">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Website</p>
+          <div className="rounded-lg border border-border px-3 py-2">
+            <p className="text-xs text-muted-foreground">Website</p>
             {isEditingDetails ? (
               <Input
                 type="text"
                 inputMode="url"
                 autoComplete="off"
                 value={detailsForm.website}
-                onChange={(e) =>
-                  setDetailsForm((f) => ({ ...f, website: e.target.value }))
-                }
+                onChange={(e) => setDetailsForm((f) => ({ ...f, website: e.target.value }))}
                 placeholder="https://example.com (leave empty to remove)"
-                className="mt-1.5 h-9 rounded-lg border-slate-300/90 bg-white/90 px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 dark:border-white/10 dark:bg-slate-800/60 dark:text-slate-100 dark:placeholder:text-slate-400"
+                className="mt-1.5"
               />
             ) : (
-              <p className="mt-0.5 break-all text-slate-900 dark:text-slate-100">
+              <p className="mt-0.5 break-all text-foreground">
                 {company.website || 'Not set'}
               </p>
             )}
           </div>
-          <div className="rounded-lg border border-slate-200/80 px-3 py-2 dark:border-white/10">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Created</p>
-            <p className="mt-0.5 text-slate-900 dark:text-slate-100">{formatDate(company.createdAt)}</p>
+          <div className="rounded-lg border border-border px-3 py-2">
+            <p className="text-xs text-muted-foreground">Created</p>
+            <p className="mt-0.5 text-foreground">{formatDate(company.createdAt)}</p>
           </div>
         </div>
 
-        <div className="mt-4 border-t border-slate-200/80 pt-4 dark:border-white/10">
-          <p className="mb-2 text-xs font-medium text-slate-500 dark:text-slate-400">Description</p>
+        <div className="mt-4 border-t border-border pt-4">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Description</p>
           {isEditingDetails ? (
             <div data-color-mode={markdownColorMode} className="min-w-0">
               <MDEditor
                 key={`company-desc-${markdownColorMode}`}
                 value={detailsForm.description}
-                onChange={(v) =>
-                  setDetailsForm((f) => ({ ...f, description: v ?? '' }))
-                }
+                onChange={(v) => setDetailsForm((f) => ({ ...f, description: v ?? '' }))}
                 height={220}
                 preview="live"
                 visibleDragbar={false}
@@ -349,27 +294,27 @@ export default function CompanyDetails() {
           ) : (
             <div
               data-color-mode={markdownColorMode}
-              className="max-h-72 overflow-y-auto rounded-lg border border-slate-200/80 bg-slate-50/80 px-3 py-2 dark:border-white/10 dark:bg-slate-900/35"
+              className="max-h-72 overflow-y-auto rounded-lg border border-border bg-muted/40 px-3 py-2"
             >
               {company.description ? (
                 <MDEditor.Markdown
                   source={company.description}
-                  className="bg-transparent! text-sm text-slate-800 dark:text-slate-200 **:text-slate-800 dark:**:text-slate-200"
+                  className="bg-transparent!"
                 />
               ) : (
-                <p className="text-sm text-slate-500 dark:text-slate-400">No description yet.</p>
+                <p className="text-sm text-muted-foreground">No description yet.</p>
               )}
             </div>
           )}
         </div>
 
         {detailsSaveError && (
-          <p className="mt-3 text-sm text-red-600 dark:text-red-400">{detailsSaveError}</p>
+          <p className="mt-3 text-sm text-destructive">{detailsSaveError}</p>
         )}
       </div>
 
       <div className="min-w-0">
-        <h2 className="mb-4 text-xl font-bold text-slate-900 dark:text-slate-100">Applications</h2>
+        <h2 className="mb-4 text-xl font-semibold text-foreground">Applications</h2>
         <ApplicationJobList
           jobs={companyJobs}
           companies={companies}
@@ -382,24 +327,12 @@ export default function CompanyDetails() {
           total={total}
           limit={COMPANY_JOBS_LIMIT}
           onPageChange={setJobPage}
-          onStatusChange={handleStatusChange}
-          onEdit={openEdit}
-          onDelete={handleDelete}
-          deletePending={deleteJobMutation.isPending}
           companySubtitle={company.name}
           fromListPath={fromListPath}
           companiesIndexPath={companiesIndexPath}
         />
       </div>
 
-      {modalOpen && (
-        <JobModal
-          job={editingJob}
-          companies={companies}
-          onSubmit={handleModalSubmit}
-          onClose={() => { setModalOpen(false); setEditingJob(undefined) }}
-        />
-      )}
     </div>
   )
 }

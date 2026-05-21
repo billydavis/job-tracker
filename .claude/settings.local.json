@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(bun add:*)",
-      "Bash(bun run:*)"
+      "Bash(bun run:*)",
+      "PowerShell(node C:\\\\Users\\\\billy\\\\source\\\\repos\\\\job-tracker\\\\.agents\\\\skills\\\\impeccable\\\\scripts\\\\load-context.mjs)"
     ]
   },
   "cursor.cmdLineHook.enabled": false

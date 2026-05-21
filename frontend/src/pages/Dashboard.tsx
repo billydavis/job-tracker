@@ -26,21 +26,21 @@ interface KpiCardProps {
 
 function KpiCard({ title, value, subtitle, icon, isLoading }: KpiCardProps) {
   return (
-    <Card className="gap-3 border-white/70 dark:border-white/10 bg-white/70 dark:bg-slate-900/55 backdrop-blur-md shadow-[0_10px_30px_-18px_rgba(15,23,42,0.55)]">
+    <Card className="gap-3">
       <CardHeader className="flex flex-row items-center justify-between px-5 pb-0">
-        <CardTitle className="text-sm font-medium text-slate-600 dark:text-slate-300">{title}</CardTitle>
-        <span className="text-slate-500 dark:text-slate-400" aria-hidden="true">{icon}</span>
+        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+        <span className="text-muted-foreground" aria-hidden="true">{icon}</span>
       </CardHeader>
       <CardContent className="px-5 pt-0">
         {isLoading ? (
           <div className="space-y-2">
-            <div className="h-8 w-14 bg-slate-200/70 dark:bg-slate-700/60 rounded animate-pulse" />
-            <div className="h-3 w-24 bg-slate-200/70 dark:bg-slate-700/60 rounded animate-pulse" />
+            <div className="h-8 w-14 bg-muted rounded animate-pulse" />
+            <div className="h-3 w-24 bg-muted rounded animate-pulse" />
           </div>
         ) : (
           <>
-            <p className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">{value}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{subtitle}</p>
+            <p className="text-3xl font-semibold tracking-tight text-foreground">{value}</p>
+            <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>
           </>
         )}
       </CardContent>
@@ -76,16 +76,16 @@ export default function Dashboard() {
 
   if (error) {
     return (
-      <div className="text-red-600 dark:text-red-400 text-sm">
+      <div className="text-destructive text-sm">
         Failed to load dashboard data.
       </div>
     )
   }
 
   return (
-    <div className="space-y-6 lg:space-y-7">
+    <div className="space-y-6 lg:space-y-8">
       <PageHeader
-        title="Dashboard Overview"
+        title="Dashboard"
         description="Track momentum and pipeline health across your job search."
         actions={
           <Button
@@ -98,7 +98,7 @@ export default function Dashboard() {
         }
       />
 
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-5">
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <KpiCard
           title="Total Applications"
           value={totalApplications}
@@ -147,28 +147,28 @@ export default function Dashboard() {
             onWeekChange={setWeekOffset}
           />
         </div>
-        <Card className="xl:col-span-4 gap-3 border-white/70 dark:border-white/10 bg-white/70 dark:bg-slate-900/55 backdrop-blur-md shadow-[0_10px_30px_-18px_rgba(15,23,42,0.55)]">
+        <Card className="xl:col-span-4 gap-3">
           <CardHeader className="px-5 pb-0">
-            <CardTitle className="text-base text-slate-900 dark:text-slate-100">Pipeline Insights</CardTitle>
+            <CardTitle className="text-base text-foreground">Pipeline Insights</CardTitle>
           </CardHeader>
           <CardContent className="px-5 pt-0">
             <ul className="space-y-2 text-sm">
-              <li className="flex items-center justify-between text-slate-600 dark:text-slate-300">
+              <li className="flex items-center justify-between text-muted-foreground">
                 Active applications
-                <span className="font-semibold text-slate-900 dark:text-slate-100">{activePipeline}</span>
+                <span className="font-semibold text-foreground">{activePipeline}</span>
               </li>
-              <li className="flex items-center justify-between text-slate-600 dark:text-slate-300">
+              <li className="flex items-center justify-between text-muted-foreground">
                 Offer conversion
-                <span className="font-semibold text-slate-900 dark:text-slate-100">
+                <span className="font-semibold text-foreground">
                   {totalApplications > 0 ? `${Math.round((offers / totalApplications) * 100)}%` : '0%'}
                 </span>
               </li>
-              <li className="flex items-center justify-between text-slate-600 dark:text-slate-300">
+              <li className="flex items-center justify-between text-muted-foreground">
                 Companies engaged
-                <span className="font-semibold text-slate-900 dark:text-slate-100">{companies}</span>
+                <span className="font-semibold text-foreground">{companies}</span>
               </li>
             </ul>
-            <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-4 text-xs text-muted-foreground">
               Keep this panel for quick desktop scanning while reviewing weekly trends.
             </p>
           </CardContent>

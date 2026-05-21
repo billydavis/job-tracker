@@ -13,16 +13,7 @@ import { DEFAULT_PAGE_SIZE } from '../api/client'
 import { jobFormToApiPayload } from '../lib/jobFormPayload'
 import type { JobFilters, JobFormData, JobStatus } from '../types'
 import { formatJobSalary } from '../lib/formatJobSalary'
-
-const STATUS_STYLES: Record<JobStatus, string> = {
-  waiting: 'bg-slate-100 text-slate-700 dark:bg-slate-700/70 dark:text-slate-200',
-  applied: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
-  interview: 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400',
-  offer: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
-  negotiation: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
-  rejected: 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400',
-  ghosted: 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400',
-}
+import { STATUS_STYLES } from '../lib/jobApplicationUi'
 
 function formatDate(value?: string) {
   if (!value) return 'Not set'
@@ -71,7 +62,6 @@ export default function JobDetails() {
   const updateJobMutation = useUpdateJobMutation()
 
   const [markdownColorMode, setMarkdownColorMode] = useState<'light' | 'dark'>('light')
-
   const [isEditingDescription, setIsEditingDescription] = useState(false)
   const [descriptionDraft, setDescriptionDraft] = useState('')
   const [descriptionError, setDescriptionError] = useState<string | null>(null)
@@ -79,14 +69,9 @@ export default function JobDetails() {
 
   useEffect(() => {
     if (typeof document === 'undefined') return
-
     const root = document.documentElement
-    const updateMode = () => {
-      setMarkdownColorMode(root.classList.contains('dark') ? 'dark' : 'light')
-    }
-
+    const updateMode = () => setMarkdownColorMode(root.classList.contains('dark') ? 'dark' : 'light')
     updateMode()
-
     const observer = new MutationObserver(updateMode)
     observer.observe(root, { attributes: true, attributeFilter: ['class'] })
     return () => observer.disconnect()
@@ -110,16 +95,13 @@ export default function JobDetails() {
 
   const timelineItems: TimelineItem[] = useMemo(() => {
     if (!job) return []
-
     const items: TimelineItem[] = []
-
     items.push({
       id: `status-${job._id ?? id}`,
       timestamp: toTimestamp(job.updatedAt ?? job.dateApplied ?? job.createdAt),
       label: 'Status',
       detail: `Current status: ${job.status}`,
     })
-
     for (const note of notes) {
       items.push({
         id: note._id ?? `note-${Math.random()}`,
@@ -128,7 +110,6 @@ export default function JobDetails() {
         detail: note.content,
       })
     }
-
     return items.sort((left, right) => right.timestamp - left.timestamp)
   }, [job, notes, id])
 
@@ -162,7 +143,6 @@ export default function JobDetails() {
 
   useEffect(() => {
     if (!isEditingDescription) return
-
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.preventDefault()
@@ -170,32 +150,29 @@ export default function JobDetails() {
         setDescriptionError(null)
         return
       }
-
       const key = event.key.toLowerCase()
       if ((event.ctrlKey || event.metaKey) && key === 's') {
         event.preventDefault()
         void saveDescription()
       }
     }
-
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [isEditingDescription, descriptionDraft, job?._id])
 
   if (isLoading) {
-    return <div className="text-slate-400 dark:text-slate-500">Loading job…</div>
+    return <div className="text-muted-foreground">Loading job…</div>
   }
 
   if (error || !job) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-red-600 dark:text-red-400">Could not load this job.</p>
+        <p className="text-sm text-destructive">Could not load this job.</p>
         <Button
           type="button"
           onClick={() => navigate(fromList ?? '/jobs')}
           variant="outline"
           size="sm"
-          className="rounded-lg border-slate-300/90 bg-white/80 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
         >
           Back to applications
         </Button>
@@ -214,7 +191,7 @@ export default function JobDetails() {
             onClick={() => navigate(fromList ?? '/jobs')}
             variant="ghost"
             size="sm"
-            className="h-auto px-0 text-sm text-slate-500 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400"
+            className="h-auto px-0 text-sm text-muted-foreground hover:text-primary"
           >
             ← Back to applications
           </Button>
@@ -230,7 +207,7 @@ export default function JobDetails() {
                 onClick={() => setEditModalOpen(true)}
                 variant="outline"
                 size="sm"
-                className="h-7 gap-1.5 rounded-lg border-slate-300/90 bg-white/80 px-2.5 text-xs text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+                className="h-7 gap-1.5 px-2.5 text-xs"
               >
                 <Pencil className="size-3.5 shrink-0" aria-hidden />
                 Edit job
@@ -246,7 +223,7 @@ export default function JobDetails() {
                 disabled={!previousJob}
                 variant="outline"
                 size="sm"
-                className="h-7 rounded-md border-slate-300/90 bg-white/80 px-2 text-xs text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
+                className="h-7 px-2 text-xs"
               >
                 Prev
               </Button>
@@ -259,7 +236,7 @@ export default function JobDetails() {
                 disabled={!nextJob}
                 variant="outline"
                 size="sm"
-                className="h-7 rounded-md border-slate-300/90 bg-white/80 px-2 text-xs text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
+                className="h-7 px-2 text-xs"
               >
                 Next
               </Button>
@@ -268,85 +245,79 @@ export default function JobDetails() {
         )}
       />
 
-      <div className="bg-white/70 dark:bg-slate-900/55 backdrop-blur-md rounded-xl border border-white/70 dark:border-white/10 p-5">
+      <div className="bg-card rounded-xl border border-border p-5">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-sm">
-          <div className="rounded-lg border border-slate-200/80 dark:border-white/10 px-3 py-2">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Applied</p>
-            <p className="mt-0.5 text-slate-900 dark:text-slate-100">{formatDate(job.dateApplied)}</p>
-          </div>
-          <div className="rounded-lg border border-slate-200/80 dark:border-white/10 px-3 py-2">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Location</p>
-            <p className="mt-0.5 text-slate-900 dark:text-slate-100">{job.location ?? 'Not set'}</p>
-          </div>
-          <div className="rounded-lg border border-slate-200/80 dark:border-white/10 px-3 py-2">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Salary</p>
-            <p className="mt-0.5 text-slate-900 dark:text-slate-100">{formatJobSalary(job) ?? 'Not set'}</p>
-          </div>
-          <div className="rounded-lg border border-slate-200/80 dark:border-white/10 px-3 py-2">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Contact</p>
-            <p className="mt-0.5 text-slate-900 dark:text-slate-100">{job.contact ?? 'Not set'}</p>
-          </div>
-          <div className="rounded-lg border border-slate-200/80 dark:border-white/10 px-3 py-2">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Posting</p>
+          {([
+            { label: 'Applied', value: formatDate(job.dateApplied) },
+            { label: 'Location', value: job.location ?? 'Not set' },
+            { label: 'Salary', value: formatJobSalary(job) ?? 'Not set' },
+            { label: 'Contact', value: job.contact ?? 'Not set' },
+          ] as const).map(({ label, value }) => (
+            <div key={label} className="rounded-lg border border-border px-3 py-2">
+              <p className="text-xs text-muted-foreground">{label}</p>
+              <p className="mt-0.5 text-foreground">{value}</p>
+            </div>
+          ))}
+          <div className="rounded-lg border border-border px-3 py-2">
+            <p className="text-xs text-muted-foreground">Posting</p>
             {job.url ? (
               <a
                 href={job.url}
                 target="_blank"
                 rel="noreferrer"
-                className="text-blue-600 dark:text-blue-400 hover:underline mt-0.5 inline-block"
+                className="text-primary hover:underline mt-0.5 inline-block"
               >
                 Open ↗
               </a>
             ) : (
-              <p className="mt-0.5 text-slate-900 dark:text-slate-100">Not set</p>
+              <p className="mt-0.5 text-foreground">Not set</p>
             )}
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="md:col-span-2 rounded-xl border border-white/70 bg-white/70 p-4 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/55">
+        <div className="md:col-span-2 rounded-xl border border-border bg-card p-4">
           <div className="flex items-center justify-between gap-3 mb-2">
-            <h2 className="font-semibold text-slate-900 dark:text-slate-100">Description</h2>
+            <h2 className="font-semibold text-foreground">Description</h2>
             <Button
               type="button"
               onClick={beginDescriptionEdit}
               variant="ghost"
               size="sm"
-              className="h-auto px-0 text-sm text-blue-600 hover:underline dark:text-blue-400"
+              className="h-auto px-0 text-sm text-primary hover:underline"
             >
               Edit
             </Button>
           </div>
-
           <div className="min-h-40" data-color-mode={markdownColorMode}>
             {job.description ? (
               <MDEditor.Markdown
                 key={`markdown-${markdownColorMode}-${job._id ?? id}`}
                 source={job.description}
-                className="bg-transparent! text-sm text-slate-800 dark:text-slate-200 **:text-slate-800 dark:**:text-slate-200"
+                className="bg-transparent!"
               />
             ) : (
-              <p className="text-sm text-slate-600 dark:text-slate-300">No additional details yet.</p>
+              <p className="text-sm text-muted-foreground">No additional details yet.</p>
             )}
           </div>
         </div>
 
-        <div className="md:col-span-1 rounded-xl border border-white/70 bg-white/70 p-4 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/55">
-          <h2 className="mb-2 font-semibold text-slate-900 dark:text-slate-100">Notes</h2>
+        <div className="md:col-span-1 rounded-xl border border-border bg-card p-4">
+          <h2 className="mb-2 font-semibold text-foreground">Notes</h2>
           <NotesPanel jobId={job._id ?? id} defaultOpen />
 
-          <div className="mt-5 border-t border-slate-200/80 pt-4 dark:border-white/10">
-            <h3 className="mb-2 font-semibold text-slate-900 dark:text-slate-100">Activity</h3>
+          <div className="mt-5 border-t border-border pt-4">
+            <h3 className="mb-2 font-semibold text-foreground">Activity</h3>
             <div className="space-y-2">
               {timelineItems.length === 0 ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400">No activity yet.</p>
+                <p className="text-xs text-muted-foreground">No activity yet.</p>
               ) : timelineItems.map(item => (
-                <div key={item.id} className="rounded-lg border border-slate-200/80 p-2 dark:border-white/10">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                <div key={item.id} className="rounded-lg border border-border p-2">
+                  <p className="text-xs text-muted-foreground">
                     {item.label} · {formatDate(Number.isFinite(item.timestamp) ? new Date(item.timestamp).toISOString() : undefined)}
                   </p>
-                  <p className="mt-1 whitespace-pre-wrap text-xs text-slate-700 dark:text-slate-300">{item.detail}</p>
+                  <p className="mt-1 whitespace-pre-wrap text-xs text-foreground">{item.detail}</p>
                 </div>
               ))}
             </div>
@@ -365,7 +336,7 @@ export default function JobDetails() {
 
       {isEditingDescription && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 p-4 md:p-8"
+          className="fixed inset-0 z-50 bg-[oklch(0.10_0.008_258)]/70 backdrop-blur-[2px] p-4 md:p-8"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               setIsEditingDescription(false)
@@ -373,9 +344,9 @@ export default function JobDetails() {
             }
           }}
         >
-          <div className="mx-auto flex h-full max-w-6xl flex-col rounded-2xl border border-white/70 bg-white/85 shadow-2xl backdrop-blur-md dark:border-white/10 dark:bg-slate-900/75">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-200/80 px-5 py-4 dark:border-white/10">
-              <h2 className="font-semibold text-slate-900 dark:text-slate-100">Edit Description</h2>
+          <div className="mx-auto flex h-full max-w-6xl flex-col rounded-2xl border border-border bg-card shadow-xl">
+            <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+              <h2 className="font-semibold text-foreground">Edit Description</h2>
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
@@ -385,7 +356,7 @@ export default function JobDetails() {
                   }}
                   variant="outline"
                   size="sm"
-                  className="rounded-md border-slate-300/90 bg-white/80 px-2.5 text-xs text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
+                  className="text-xs"
                 >
                   Cancel
                 </Button>
@@ -395,13 +366,12 @@ export default function JobDetails() {
                   disabled={updateJobMutation.isPending}
                   variant="glassPrimary"
                   size="sm"
-                  className="px-2.5 text-xs"
+                  className="text-xs"
                 >
-                  {updateJobMutation.isPending ? 'Saving...' : 'Save'}
+                  {updateJobMutation.isPending ? 'Saving…' : 'Save'}
                 </Button>
               </div>
             </div>
-
             <div className="flex-1 p-5 overflow-hidden" data-color-mode={markdownColorMode}>
               <MDEditor
                 key={`editor-modal-${markdownColorMode}`}
@@ -412,7 +382,7 @@ export default function JobDetails() {
                 visibleDragbar={false}
               />
               {descriptionError && (
-                <p className="mt-3 text-sm text-red-600 dark:text-red-400">{descriptionError}</p>
+                <p className="mt-3 text-sm text-destructive">{descriptionError}</p>
               )}
             </div>
           </div>

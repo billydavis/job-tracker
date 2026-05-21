@@ -68,10 +68,10 @@ export default function Companies() {
       />
 
       <section className="space-y-0">
-        <div className="bg-white/70 dark:bg-slate-900/55 backdrop-blur-md rounded-t-2xl rounded-b-none border border-white/70 dark:border-white/10 border-b-gray-200/70 dark:border-b-white/10 px-4 py-3 flex flex-wrap gap-2">
+        <div className="bg-card rounded-t-xl rounded-b-none border border-border border-b-0 px-4 py-3 flex flex-wrap gap-2">
           <div className="relative min-w-52">
             <Search
-              className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+              className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
             />
             <Input
@@ -79,7 +79,7 @@ export default function Companies() {
               value={search}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search name or website…"
-              className="h-9 rounded-lg border-slate-300/90 bg-white/90 py-1.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 dark:border-white/10 dark:bg-slate-800/60 dark:text-slate-100 dark:placeholder:text-slate-400"
+              className="h-9 pl-9"
             />
           </div>
           {search && (
@@ -88,7 +88,6 @@ export default function Companies() {
               onClick={() => patchSearchParams((p) => { p.delete('q'); p.delete('page') }, true)}
               variant="outline"
               size="sm"
-              className="rounded-lg border-slate-300/90 bg-white/80 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
             >
               Clear
             </Button>
@@ -96,26 +95,26 @@ export default function Companies() {
         </div>
 
       {loading && !data && (
-        <div className="text-gray-400 dark:text-gray-500">Loading…</div>
+        <div className="text-muted-foreground">Loading…</div>
       )}
       {error && (
-        <div className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-lg px-4 py-3 mb-4">
+        <div className="text-sm text-destructive bg-destructive/8 border border-destructive/30 rounded-lg px-4 py-3 mb-4">
           {errorMessage}
         </div>
       )}
 
       {!loading && !error && (
         <div className={isFetching ? 'opacity-60 pointer-events-none' : ''}>
-          <div className={`bg-white/70 dark:bg-slate-900/55 backdrop-blur-md shadow-sm border border-white/70 dark:border-white/10 border-t-0 divide-y divide-gray-200/70 dark:divide-white/10 ${showFooter ? 'rounded-none border-b-0' : 'rounded-b-2xl rounded-t-none'}`}>
+          <div className={`bg-card shadow-sm border border-border border-t-0 divide-y divide-border ${showFooter ? 'rounded-none border-b-0' : 'rounded-b-xl rounded-t-none'}`}>
             {companies.length === 0 ? (
               <div className="px-6 py-14 text-center">
-                <p className="font-medium text-gray-500 dark:text-gray-400">
+                <p className="font-medium text-muted-foreground">
                   {total === 0 && !search
                     ? 'No companies yet'
                     : 'No companies match your search'}
                 </p>
                 {total === 0 && !search && (
-                  <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">
+                  <p className="text-sm text-muted-foreground mt-1">
                     Add a company when you create or edit an application.
                   </p>
                 )}
@@ -124,7 +123,7 @@ export default function Companies() {
               companies.map((c) => (
                 <div
                   key={c._id}
-                  className="flex items-start justify-between gap-4 px-6 py-4 hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors cursor-pointer"
+                  className="flex items-start justify-between gap-4 px-6 py-4 hover:bg-accent transition-colors cursor-pointer"
                   role="link"
                   tabIndex={0}
                   onClick={() => c._id && openCompany(c._id)}
@@ -141,7 +140,7 @@ export default function Companies() {
                       to={`/companies/${c._id}`}
                       state={{ companiesIndex: companiesIndexPath }}
                       onClick={(e) => e.stopPropagation()}
-                      className="font-medium text-gray-900 dark:text-white truncate hover:text-blue-600 dark:hover:text-blue-400 transition-colors block"
+                      className="font-medium text-foreground truncate hover:text-primary transition-colors block"
                     >
                       {c.name}
                     </Link>
@@ -151,19 +150,19 @@ export default function Companies() {
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 text-sm text-blue-600 dark:text-blue-400 hover:underline mt-0.5 break-all"
+                        className="inline-flex items-center gap-1 text-sm text-primary hover:underline mt-0.5 break-all"
                       >
                         <span className="truncate">{c.website}</span>
                         <ExternalLink className="size-3.5 shrink-0" aria-hidden />
                       </a>
                     ) : (
-                      <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                      <p className="text-sm text-muted-foreground mt-0.5">
                         No website
                       </p>
                     )}
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                    <p className="text-sm text-muted-foreground">
                       {c.jobCount === undefined
                         ? '—'
                         : `${c.jobCount} application${c.jobCount === 1 ? '' : 's'}`}
