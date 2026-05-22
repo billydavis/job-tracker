@@ -2,7 +2,7 @@ import Pagination from './Pagination'
 import { LIST_PAGE_SIZE_OPTIONS } from '../lib/listPageSize'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 
-const muted = 'text-sm text-gray-500 dark:text-slate-400 min-w-0'
+const muted = 'text-sm text-muted-foreground min-w-0'
 
 export interface ListPaginationBarProps {
   page: number
@@ -45,7 +45,7 @@ export default function ListPaginationBar({
 
   const perPage =
     onLimitChange != null ? (
-      <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-slate-300 shrink-0">
+      <label className="flex items-center gap-2 text-sm text-muted-foreground shrink-0">
         <span className="whitespace-nowrap">Per page</span>
         <Select
           value={String(limit)}
@@ -68,13 +68,13 @@ export default function ListPaginationBar({
 
   return (
     <div className="w-full">
-      <div className="rounded-b-2xl rounded-t-none border border-white/70 dark:border-white/10 border-t border-t-gray-200/70 dark:border-t-white/10 bg-white/70 dark:bg-slate-900/55 backdrop-blur-md px-3 py-2 sm:px-4 sm:py-2.5">
+      <div className="rounded-b-xl rounded-t-none border border-border border-t border-t-border bg-card px-3 py-2 sm:px-4 sm:py-2.5">
         <div className="hidden w-full grid-cols-[1fr_auto_1fr] items-center gap-x-4 sm:grid">
           <div className="flex min-w-0 justify-start">{showingText}</div>
           <div className="flex items-center justify-center gap-3">
             {pageControls}
             {totalPages > 1 ? (
-              <span className="text-xs text-gray-500 dark:text-slate-400 tabular-nums">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 Page {page} of {totalPages}
               </span>
             ) : null}
@@ -88,7 +88,7 @@ export default function ListPaginationBar({
               {Math.min((page - 1) * limit + 1, total)}–{Math.min(page * limit, total)} of {total}
             </p>
             {totalPages > 1 ? (
-              <span className="text-xs text-gray-500 dark:text-slate-400 tabular-nums">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 {page}/{totalPages}
               </span>
             ) : null}

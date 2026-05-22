@@ -2,43 +2,44 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createNote, deleteNote, getNotes, updateNote } from '../api/client'
 import type { Note } from '../types'
 
-export const notesQueryKey = (jobId: string) => ['notes', jobId] as const
+export const notesQueryKey = (entityType: string, entityId: string) =>
+  ['notes', entityType, entityId] as const
 
-export function useNotesQuery(jobId: string) {
+export function useNotesQuery(entityType: string, entityId: string) {
   return useQuery<Note[]>({
-    queryKey: notesQueryKey(jobId),
-    queryFn: () => getNotes(jobId),
-    enabled: Boolean(jobId),
+    queryKey: notesQueryKey(entityType, entityId),
+    queryFn: () => getNotes(entityType, entityId),
+    enabled: Boolean(entityType) && Boolean(entityId),
     select: (data) => data ?? [],
   })
 }
 
-export function useCreateNoteMutation(jobId: string) {
+export function useCreateNoteMutation(entityType: string, entityId: string) {
   const queryClient = useQueryClient()
   return useMutation<Note, Error, string>({
-    mutationFn: (content) => createNote({ jobId, content }),
+    mutationFn: (content) => createNote({ entityType, entityId, content }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: notesQueryKey(jobId) })
+      queryClient.invalidateQueries({ queryKey: notesQueryKey(entityType, entityId) })
     },
   })
 }
 
-export function useUpdateNoteMutation(jobId: string) {
+export function useUpdateNoteMutation(entityType: string, entityId: string) {
   const queryClient = useQueryClient()
   return useMutation<Note, Error, { id: string; content: string }>({
     mutationFn: ({ id, content }) => updateNote(id, content),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: notesQueryKey(jobId) })
+      queryClient.invalidateQueries({ queryKey: notesQueryKey(entityType, entityId) })
     },
   })
 }
 
-export function useDeleteNoteMutation(jobId: string) {
+export function useDeleteNoteMutation(entityType: string, entityId: string) {
   const queryClient = useQueryClient()
   return useMutation<void, Error, string>({
     mutationFn: deleteNote,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: notesQueryKey(jobId) })
+      queryClient.invalidateQueries({ queryKey: notesQueryKey(entityType, entityId) })
     },
   })
 }

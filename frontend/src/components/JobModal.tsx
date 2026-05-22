@@ -14,15 +14,15 @@ import {
 export type { JobFormData } from '../types'
 
 const inputErrCls =
-  'border-red-500 dark:border-red-500 focus:border-red-500 focus:ring-red-500'
+  'border-destructive focus:border-destructive focus:ring-destructive/30'
 
 const inputCls =
-  'w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-white/10 ' +
-  'bg-white dark:bg-slate-800/60 text-gray-900 dark:text-slate-100 ' +
-  'placeholder-gray-400 dark:placeholder-slate-400 ' +
-  'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors text-sm'
+  'w-full px-3 py-2 rounded-lg border border-input ' +
+  'bg-background text-foreground ' +
+  'placeholder:text-muted-foreground ' +
+  'focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-ring transition-colors text-sm'
 
-const labelCls = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+const labelCls = 'block text-sm font-medium text-foreground mb-1'
 
 const STATUSES: JobStatus[] = [
   'waiting', 'applied', 'interview', 'offer', 'negotiation', 'rejected', 'ghosted',
@@ -241,17 +241,17 @@ function CompanyCombobox({
       {dropdownVisible && (
         <ul
           ref={listRef}
-          className="absolute z-10 mt-1 w-full bg-white/95 dark:bg-slate-900/95 border border-gray-300 dark:border-white/10 backdrop-blur-md rounded-lg shadow-lg max-h-48 overflow-y-auto"
+          className="absolute z-10 mt-1 w-full bg-popover border border-border rounded-lg shadow-lg max-h-48 overflow-y-auto"
         >
           {filtered.map((c, i) => (
             <li
               key={c._id}
               onMouseDown={e => { e.preventDefault(); selectCompany(c) }}
               className={
-                'px-3 py-2 text-sm cursor-pointer text-gray-900 dark:text-white ' +
+                'px-3 py-2 text-sm cursor-pointer text-foreground ' +
                 (activeIndex === i
-                  ? 'bg-blue-50 dark:bg-blue-900/30'
-                  : 'hover:bg-gray-50 dark:hover:bg-white/10')
+                  ? 'bg-accent'
+                  : 'hover:bg-accent')
               }
             >
               {c.name}
@@ -261,10 +261,10 @@ function CompanyCombobox({
             <li
               onMouseDown={e => { e.preventDefault(); selectCreate() }}
               className={
-                'px-3 py-2 text-sm cursor-pointer font-medium text-blue-600 dark:text-blue-400 ' +
+                'px-3 py-2 text-sm cursor-pointer font-medium text-primary ' +
                 (activeIndex === filtered.length
-                  ? 'bg-blue-50 dark:bg-blue-900/30'
-                  : 'hover:bg-gray-50 dark:hover:bg-white/10')
+                  ? 'bg-accent'
+                  : 'hover:bg-accent')
               }
             >
               Create &ldquo;{inputValue.trim()}&rdquo;
@@ -293,7 +293,7 @@ const formKeyToFieldError: Partial<Record<keyof JobFormData, JobModalFieldKey>> 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null
   return (
-    <p id={id} className="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">
+    <p id={id} className="mt-1 text-xs text-destructive" role="alert">
       {message}
     </p>
   )
@@ -374,17 +374,17 @@ export default function JobModal({ job, companies, onSubmit, onClose }: Props) {
   return (
     // Backdrop
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-[2px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[oklch(0.10_0.008_258)]/70 backdrop-blur-[2px] p-4"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="w-full max-w-lg bg-white/90 dark:bg-slate-900/55 rounded-2xl shadow-xl border border-white/70 dark:border-white/10 backdrop-blur-md overflow-y-auto max-h-[90vh]">
-        <div className="px-6 pt-6 pb-3 flex items-center justify-between border-b border-gray-200/80 dark:border-white/10">
-          <h2 className="text-lg font-bold text-gray-900 dark:text-slate-100">
+      <div className="w-full max-w-lg bg-card rounded-2xl shadow-xl border border-border overflow-y-auto max-h-[90vh]">
+        <div className="px-6 pt-6 pb-3 flex items-center justify-between border-b border-border">
+          <h2 className="text-lg font-semibold text-foreground">
             {job ? 'Edit Job' : 'Add Job'}
           </h2>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors text-xl leading-none"
+            className="text-muted-foreground hover:text-foreground transition-colors text-xl leading-none"
             aria-label="Close"
           >
             ×
@@ -612,7 +612,7 @@ export default function JobModal({ job, companies, onSubmit, onClose }: Props) {
           </div>
 
           {error && (
-            <div className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-lg px-3 py-2">
+            <div className="text-sm text-destructive bg-destructive/8 border border-destructive/30 rounded-lg px-3 py-2">
               {error}
             </div>
           )}
@@ -622,7 +622,7 @@ export default function JobModal({ job, companies, onSubmit, onClose }: Props) {
               type="button"
               onClick={onClose}
               variant="outline"
-              className="flex-1 border-gray-300 dark:border-white/15 text-gray-700 dark:text-slate-200 bg-white/80 dark:bg-white/5 hover:bg-gray-50 dark:hover:bg-white/10"
+              className="flex-1"
             >
               Cancel
             </Button>

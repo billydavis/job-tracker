@@ -1,4 +1,5 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
+import { useChartColors } from '../../hooks/useChartColors'
 import type { JobStats } from '../../types'
 import AnalyticsCard from './AnalyticsCard'
 
@@ -12,15 +13,6 @@ const STATUS_LABELS: Record<string, string> = {
   ghosted: 'Ghosted',
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  waiting: '#9ca3af',
-  applied: '#3b82f6',
-  interview: '#7c3aed',
-  offer: '#16a34a',
-  negotiation: '#d97706',
-  rejected: '#dc2626',
-  ghosted: '#71717a',
-}
 
 /** Inner hole and outer cap as % of chart radius (matches prior donut-ish proportions). */
 const INNER_PCT = 14
@@ -65,6 +57,7 @@ function CustomTooltip({ active, payload }: { active?: boolean; payload?: Toolti
 }
 
 export default function StatusPolarAreaChart({ data, isLoading }: Props) {
+  const { statusColors } = useChartColors()
   const chartData: ChartDatum[] = (data ?? [])
     .filter((item) => item.count > 0)
     .map((item) => ({
@@ -86,12 +79,12 @@ export default function StatusPolarAreaChart({ data, isLoading }: Props) {
     <AnalyticsCard
       title="Status Breakdown"
       className="h-full"
-      titleRight={<p className="text-xs text-gray-500 dark:text-gray-400">{total} total</p>}
+      titleRight={<p className="text-xs text-muted-foreground">{total} total</p>}
     >
       {isLoading ? (
-        <div className="h-72 bg-gray-100 dark:bg-gray-700 rounded-lg animate-pulse" />
+        <div className="h-72 rounded-lg bg-muted animate-pulse" />
       ) : chartData.length === 0 ? (
-        <div className="h-72 flex items-center justify-center text-gray-400 dark:text-gray-500 text-sm">
+        <div className="h-72 flex items-center justify-center text-muted-foreground text-sm">
           No data yet
         </div>
       ) : (
@@ -127,7 +120,7 @@ export default function StatusPolarAreaChart({ data, isLoading }: Props) {
                   stroke="none"
                 >
                   {chartData.map((entry) => (
-                    <Cell key={entry.status} fill={STATUS_COLORS[entry.status] ?? '#9ca3af'} />
+                    <Cell key={entry.status} fill={statusColors[entry.status] ?? 'var(--muted-foreground)'} />
                   ))}
                 </Pie>
                 <Tooltip content={(props) => <CustomTooltip {...props} />} />
@@ -138,15 +131,15 @@ export default function StatusPolarAreaChart({ data, isLoading }: Props) {
           <ul className="space-y-1.5">
             {chartData.map((row) => (
               <li key={row.status} className="flex items-center justify-between gap-2 text-sm">
-                <span className="inline-flex items-center gap-1.5 text-gray-700 dark:text-gray-300">
+                <span className="inline-flex items-center gap-1.5 text-foreground">
                   <span
                     className="size-2.5 rounded-full"
-                    style={{ backgroundColor: STATUS_COLORS[row.status] ?? '#9ca3af' }}
+                    style={{ backgroundColor: statusColors[row.status] ?? 'var(--muted-foreground)' }}
                     aria-hidden="true"
                   />
                   {row.name}
                 </span>
-                <span className="font-medium tabular-nums text-gray-900 dark:text-white">{row.count}</span>
+                <span className="font-medium tabular-nums text-foreground">{row.count}</span>
               </li>
             ))}
           </ul>

@@ -10,18 +10,18 @@
 input.auth-input:-webkit-autofill,
 input.auth-input:-webkit-autofill:hover,
 input.auth-input:-webkit-autofill:focus {
-  -webkit-text-fill-color: rgb(15 23 42);
-  caret-color: rgb(15 23 42);
-  -webkit-box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.8) inset;
-  box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.8) inset;
+  -webkit-text-fill-color: oklch(0.15 0.01 258);
+  caret-color: oklch(0.15 0.01 258);
+  -webkit-box-shadow: 0 0 0 1000px oklch(1 0.001 258) inset;
+  box-shadow: 0 0 0 1000px oklch(1 0.001 258) inset;
   transition: background-color 99999s ease-out 0s;
 }
 
 .dark input.auth-input:-webkit-autofill,
 .dark input.auth-input:-webkit-autofill:hover,
 .dark input.auth-input:-webkit-autofill:focus {
-  -webkit-text-fill-color: rgb(241 245 249);
-  caret-color: rgb(241 245 249);
-  -webkit-box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.05) inset;
-  box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.05) inset;
+  -webkit-text-fill-color: oklch(0.94 0.005 258);
+  caret-color: oklch(0.94 0.005 258);
+  -webkit-box-shadow: 0 0 0 1000px oklch(0.19 0.010 258) inset;
+  box-shadow: 0 0 0 1000px oklch(0.19 0.010 258) inset;
 }

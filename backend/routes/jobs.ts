@@ -64,8 +64,6 @@ jobsRouter.get('/stats', async c => {
         ]).toArray(),
     ]);
 
-    console.log('[stats] recentAgg count:', recentAgg.length, JSON.stringify(recentAgg, null, 2));
-
     return c.json({
         statusCounts: statusAgg.map(d => ({ status: d._id as string, count: d.count as number })),
         locationCounts: locationAgg.map(d => ({ location: d._id as string, count: d.count as number })),

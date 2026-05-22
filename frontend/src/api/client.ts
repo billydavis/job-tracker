@@ -184,11 +184,11 @@ export function deleteCompany(id: string): Promise<void> {
 
 // ── Notes ─────────────────────────────────────────────────────────────────────
 
-export function getNotes(jobId: string): Promise<Note[]> {
-  return request(`/api/notes?jobId=${encodeURIComponent(jobId)}`) as Promise<Note[]>
+export function getNotes(entityType: string, entityId: string): Promise<Note[]> {
+  return request(`/api/notes?entityType=${encodeURIComponent(entityType)}&entityId=${encodeURIComponent(entityId)}`) as Promise<Note[]>
 }
 
-export function createNote(payload: { jobId: string; content: string }): Promise<Note> {
+export function createNote(payload: { entityType: string; entityId: string; content: string }): Promise<Note> {
   return request('/api/notes', {
     method: 'POST',
     body: JSON.stringify(payload),

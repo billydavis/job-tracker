@@ -3,15 +3,6 @@ import { useChartColors } from '../../hooks/useChartColors'
 import type { JobStats } from '../../types'
 import AnalyticsCard from './AnalyticsCard'
 
-const STATUS_COLORS: Record<string, string> = {
-  waiting: '#9ca3af',
-  applied: '#3b82f6',
-  interview: '#7c3aed',
-  offer: '#16a34a',
-  negotiation: '#d97706',
-  rejected: '#dc2626',
-  ghosted: '#71717a',
-}
 
 const STATUS_LABELS: Record<string, string> = {
   waiting: 'Waiting',
@@ -28,13 +19,13 @@ interface Props {
   isLoading: boolean
 }
 
-function StatusCell({ x, y, width, height, name, value, status }: any) {
+function StatusCell({ x, y, width, height, name, value, status, statusColors }: any) {
   const tooSmall = width < 40 || height < 30
   return (
     <g>
       <rect
         x={x} y={y} width={width} height={height}
-        fill={STATUS_COLORS[status] ?? '#9ca3af'}
+        fill={statusColors?.[status] ?? 'var(--muted-foreground)'}
         rx={4}
       />
       {!tooSmall && (
@@ -88,9 +79,9 @@ export default function StatusDistributionChart({ data, isLoading }: Props) {
   return (
     <AnalyticsCard title="Applications by Status">
       {isLoading ? (
-        <div className="h-64 bg-gray-100 dark:bg-gray-700 rounded-lg animate-pulse" />
+        <div className="h-64 rounded-lg bg-muted animate-pulse" />
       ) : chartData.length === 0 ? (
-        <div className="h-64 flex items-center justify-center text-gray-400 dark:text-gray-500 text-sm">
+        <div className="h-64 flex items-center justify-center text-muted-foreground text-sm">
           No data yet
         </div>
       ) : (
@@ -98,7 +89,7 @@ export default function StatusDistributionChart({ data, isLoading }: Props) {
           <Treemap
             data={chartData}
             dataKey="value"
-            content={<StatusCell />}
+            content={(props: any) => <StatusCell {...props} statusColors={colors.statusColors} />}
           >
             <Tooltip content={(props) => <CustomTooltip {...props} colors={colors} />} />
           </Treemap>

@@ -1,97 +1,106 @@
-import { type Dispatch, type SetStateAction } from 'react'
-import { Outlet, useNavigate, useLocation } from 'react-router-dom'
-import { Menu, User } from 'lucide-react'
-import { useMeQuery, useLogoutMutation } from '../../hooks/useAuth'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '../ui/dropdown-menu'
+import { useState, type Dispatch, type SetStateAction } from 'react'
+import { Outlet, useNavigate } from 'react-router-dom'
+import { LogOut, Menu, Moon, Sun, X } from 'lucide-react'
+import { useLogoutMutation } from '../../hooks/useAuth'
+import ConfirmDialog from '../ConfirmDialog'
+import { Button } from '../ui/button'
+import Sidebar from './Sidebar'
 
 interface Props {
   theme: 'light' | 'dark'
   setTheme: Dispatch<SetStateAction<'light' | 'dark'>>
 }
 
-const triggerClass =
-  'p-2 rounded-xl border border-white/60 dark:border-white/10 bg-white/70 dark:bg-white/5 ' +
-  'text-slate-600 dark:text-slate-300 hover:bg-white/90 dark:hover:bg-white/10 ' +
-  'backdrop-blur-md transition-colors cursor-pointer'
-
 export default function AppLayout({ theme, setTheme }: Props) {
-  const { data: user } = useMeQuery()
   const logoutMutation = useLogoutMutation()
   const navigate = useNavigate()
-  const location = useLocation()
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [confirmingLogout, setConfirmingLogout] = useState(false)
 
   async function handleLogout() {
     try { await logoutMutation.mutateAsync() } catch { /* cache cleared in onSettled */ }
+    navigate('/login')
   }
 
   return (
-    <div className="min-h-screen bg-linear-to-b from-slate-200 via-slate-100 to-slate-200 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 transition-colors duration-200">
-      <header className="sticky top-0 z-30 px-4 sm:px-6 py-3 flex items-center gap-3 border-b border-white/50 dark:border-white/10 bg-white/60 dark:bg-slate-900/60 backdrop-blur-xl shadow-[0_8px_24px_-20px_rgba(15,23,42,0.7)]">
-        <DropdownMenu>
-          <DropdownMenuTrigger className={triggerClass} aria-label="Navigation menu">
-            <Menu className="size-5" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuItem
-              onClick={() => navigate('/dashboard')}
-              className={location.pathname === '/dashboard' ? 'font-medium text-gray-900 dark:text-white' : ''}
-            >
-              Dashboard
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => navigate('/jobs')}
-              className={location.pathname === '/jobs' ? 'font-medium text-gray-900 dark:text-white' : ''}
-            >
-              Applications
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => navigate('/companies')}
-              className={
-                location.pathname === '/companies' ||
-                location.pathname.startsWith('/companies/')
-                  ? 'font-medium text-gray-900 dark:text-white'
-                  : ''
-              }
-            >
-              Companies
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+    <div className="flex min-h-screen bg-background">
+      {/* Desktop sidebar */}
+      <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-border bg-sidebar">
+        <Sidebar />
+      </aside>
 
-        <span className="font-semibold text-slate-900 dark:text-slate-100 text-lg tracking-tight">Job Tracker</span>
-
-        <div className="ml-auto">
-          <DropdownMenu>
-            <DropdownMenuTrigger className={triggerClass} aria-label="User menu">
-              <User className="size-5" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {user && (
-                <DropdownMenuLabel>{user.name || user.email}</DropdownMenuLabel>
-              )}
-              {user && <DropdownMenuSeparator />}
-              <DropdownMenuItem onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}>
-                {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
-              </DropdownMenuItem>
-              {user && (
-                <DropdownMenuItem onClick={handleLogout}>
-                  Logout
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+      {/* Mobile drawer overlay */}
+      {mobileOpen && (
+        <div className="lg:hidden fixed inset-0 z-40 flex">
+          <div
+            className="fixed inset-0 bg-black/40"
+            onClick={() => setMobileOpen(false)}
+            aria-hidden
+          />
+          <aside className="relative z-50 flex flex-col w-56 bg-sidebar border-r border-border shadow-xl">
+            <div className="flex items-center justify-end px-3 pt-3">
+              <button
+                onClick={() => setMobileOpen(false)}
+                className="p-1.5 rounded-md text-muted-foreground hover:bg-accent transition-colors"
+                aria-label="Close menu"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <Sidebar onNavClick={() => setMobileOpen(false)} />
+          </aside>
         </div>
-      </header>
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
-        <Outlet />
-      </main>
+      )}
+
+      {/* Main content */}
+      <div className="flex flex-col flex-1 min-w-0">
+        <header className="sticky top-0 z-30 flex items-center gap-3 px-4 sm:px-6 h-13 border-b border-border bg-background">
+          <button
+            className="lg:hidden p-1.5 rounded-md text-muted-foreground hover:bg-accent transition-colors"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open menu"
+          >
+            <Menu className="size-5" />
+          </button>
+
+          <span className="lg:hidden text-sm font-semibold text-foreground">Job Tracker</span>
+
+          <div className="ml-auto flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setConfirmingLogout(true)}
+              aria-label="Sign out"
+            >
+              <LogOut className="size-4" />
+            </Button>
+          </div>
+        </header>
+
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+          <Outlet />
+        </main>
+      </div>
+
+      {confirmingLogout && (
+        <ConfirmDialog
+          title="Sign out?"
+          message="You'll be returned to the login screen."
+          confirmLabel="Sign out"
+          pending={logoutMutation.isPending}
+          onConfirm={handleLogout}
+          onCancel={() => setConfirmingLogout(false)}
+        />
+      )}
     </div>
   )
 }

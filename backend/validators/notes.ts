@@ -1,7 +1,11 @@
 import { z } from 'zod';
 
+export const VALID_ENTITY_TYPES = ['job', 'company'] as const;
+export type NoteEntityType = typeof VALID_ENTITY_TYPES[number];
+
 export const createNoteSchema = z.object({
-  jobId: z.string().min(1, 'jobId is required'),
+  entityType: z.enum(VALID_ENTITY_TYPES),
+  entityId: z.string().min(1, 'entityId is required'),
   content: z.string().min(1, 'content is required'),
 });
 

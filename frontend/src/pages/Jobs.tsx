@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
-import type { Job, JobFormData, JobFilters, JobStatus } from '../types'
-import { useJobsQuery, useCreateJobMutation, useUpdateJobMutation, useDeleteJobMutation } from '../hooks/useJobs'
+import type { JobFormData, JobFilters, JobStatus } from '../types'
+import { useJobsQuery, useCreateJobMutation } from '../hooks/useJobs'
 import { useCompaniesQuery } from '../hooks/useCompanies'
 import JobModal from '../components/JobModal'
 import { jobFormToApiPayload } from '../lib/jobFormPayload'
@@ -16,7 +16,6 @@ import { getListPageSize, setListPageSize, type ListPageSize } from '../lib/list
 
 export default function Jobs() {
   const [modalOpen, setModalOpen] = useState(false)
-  const [editingJob, setEditingJob] = useState<Job | undefined>(undefined)
   const [searchParams, setSearchParams] = useSearchParams()
   const [limit, setLimit] = useState(() => getListPageSize())
 
@@ -67,30 +66,13 @@ export default function Jobs() {
 
   const { data: companies = [] } = useCompaniesQuery()
   const createJobMutation = useCreateJobMutation()
-  const updateJobMutation = useUpdateJobMutation()
-  const deleteJobMutation = useDeleteJobMutation()
 
   async function handleModalSubmit(form: JobFormData) {
-    const payload = jobFormToApiPayload(form, { isEdit: Boolean(editingJob?._id) })
-    if (editingJob?._id) {
-      await updateJobMutation.mutateAsync({ id: editingJob._id, payload })
-    } else {
-      await createJobMutation.mutateAsync(payload)
-    }
+    const payload = jobFormToApiPayload(form, { isEdit: false })
+    await createJobMutation.mutateAsync(payload)
   }
 
-  function openCreate() { setEditingJob(undefined); setModalOpen(true) }
-  function openEdit(j: Job) { setEditingJob(j); setModalOpen(true) }
-
-  async function handleDelete(id: string) {
-    if (!confirm('Delete this job?')) return
-    await deleteJobMutation.mutateAsync(id)
-  }
-
-  async function handleStatusChange(j: Job, status: JobStatus) {
-    if (!j._id) return
-    await updateJobMutation.mutateAsync({ id: j._id, payload: { status } })
-  }
+  function openCreate() { setModalOpen(true) }
 
   return (
     <div className="space-y-6">
@@ -109,10 +91,10 @@ export default function Jobs() {
       />
 
       <section className="space-y-0">
-        <div className="bg-white/70 dark:bg-slate-900/55 backdrop-blur-md rounded-t-2xl rounded-b-none border border-white/70 dark:border-white/10 border-b-gray-200/70 dark:border-b-white/10 px-4 py-3 flex flex-wrap gap-2">
+        <div className="bg-card rounded-t-xl rounded-b-none border border-border border-b-0 px-4 py-3 flex flex-wrap gap-2">
           <div className="relative min-w-52">
             <Search
-              className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+              className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
             />
             <Input
@@ -120,7 +102,7 @@ export default function Jobs() {
               value={search}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search title…"
-              className="h-9 rounded-lg border-slate-300/90 bg-white/90 py-1.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 dark:border-white/10 dark:bg-slate-800/60 dark:text-slate-100 dark:placeholder:text-slate-400"
+              className="h-9 pl-9"
             />
           </div>
           <Select
@@ -151,7 +133,6 @@ export default function Jobs() {
               }}
               variant="outline"
               size="sm"
-              className="rounded-lg border-slate-300/90 bg-white/80 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
             >
               Clear
             </Button>
@@ -166,7 +147,7 @@ export default function Jobs() {
           isFetching={isFetching}
           emptyMessage={total === 0 && !search && !filterStatus ? 'No applications yet' : 'No applications match your filters'}
           emptyHint={(
-            <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">
+            <p className="text-sm text-muted-foreground mt-1">
               Click <strong>+ Add job</strong> to get started.
             </p>
           )}
@@ -183,10 +164,6 @@ export default function Jobs() {
               p.delete('page')
             }, true)
           }}
-          onStatusChange={handleStatusChange}
-          onEdit={openEdit}
-          onDelete={handleDelete}
-          deletePending={deleteJobMutation.isPending}
           attachedToFilters
           fromListPath={fromListPath}
         />
@@ -194,10 +171,9 @@ export default function Jobs() {
 
       {modalOpen && (
         <JobModal
-          job={editingJob}
           companies={companies}
           onSubmit={handleModalSubmit}
-          onClose={() => { setModalOpen(false); setEditingJob(undefined) }}
+          onClose={() => setModalOpen(false)}
         />
       )}
     </div>

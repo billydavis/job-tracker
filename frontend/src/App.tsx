@@ -27,8 +27,8 @@ export default function App() {
   }, [theme])
 
   if (isLoading) return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-      <div className="text-gray-400 dark:text-gray-500">Loading…</div>
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="text-muted-foreground">Loading…</div>
     </div>
   )
 

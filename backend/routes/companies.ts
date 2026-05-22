@@ -178,14 +178,27 @@ companiesRouter.put('/:id', async c => {
   return doc ? c.json(normalizeDoc(doc)) : c.body(null, 404);
 });
 
-// Delete company
+// Delete company (cascade: jobs and their notes are also deleted)
 companiesRouter.delete('/:id', async c => {
   const id = c.req.param('id') as string;
   const authUser = c.get('user') as any;
   if (!authUser?.id) return c.json({ error: 'Unauthorized' }, 401);
-  const col = await getCollection('companies');
-  const res = await col.deleteOne({ _id: getObjectId(id), userId: getObjectId(authUser.id) } as any);
-  return c.body(null, res.deletedCount ? 204 : 404);
+
+  const companiesCol = await getCollection('companies');
+  const res = await companiesCol.deleteOne({ _id: getObjectId(id), userId: getObjectId(authUser.id) } as any);
+  if (!res.deletedCount) return c.body(null, 404);
+
+  const jobsCol = await getCollection('jobs');
+  const notesCol = await getCollection('notes');
+  const jobs = await jobsCol.find({ companyId: getObjectId(id), userId: getObjectId(authUser.id) } as any).toArray();
+  if (jobs.length > 0) {
+    const jobIds = jobs.map((j: any) => j._id);
+    await notesCol.deleteMany({ entityId: { $in: jobIds } } as any);
+    await jobsCol.deleteMany({ companyId: getObjectId(id), userId: getObjectId(authUser.id) } as any);
+  }
+  await notesCol.deleteMany({ entityType: 'company', entityId: getObjectId(id) } as any);
+
+  return c.body(null, 204);
 });
 
 export default companiesRouter;
