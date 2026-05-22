@@ -189,13 +189,14 @@ companiesRouter.delete('/:id', async c => {
   if (!res.deletedCount) return c.body(null, 404);
 
   const jobsCol = await getCollection('jobs');
+  const notesCol = await getCollection('notes');
   const jobs = await jobsCol.find({ companyId: getObjectId(id), userId: getObjectId(authUser.id) } as any).toArray();
   if (jobs.length > 0) {
     const jobIds = jobs.map((j: any) => j._id);
-    const notesCol = await getCollection('notes');
-    await notesCol.deleteMany({ jobId: { $in: jobIds } } as any);
+    await notesCol.deleteMany({ entityId: { $in: jobIds } } as any);
     await jobsCol.deleteMany({ companyId: getObjectId(id), userId: getObjectId(authUser.id) } as any);
   }
+  await notesCol.deleteMany({ entityType: 'company', entityId: getObjectId(id) } as any);
 
   return c.body(null, 204);
 });

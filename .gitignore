@@ -49,6 +49,9 @@ coverage/
 !.cursor/skills/**
 skills-lock.json
 
+# Claude Code local settings (machine-specific)
+.claude/settings.local.json
+
 # OS files
 .DS_Store
 Thumbs.db
