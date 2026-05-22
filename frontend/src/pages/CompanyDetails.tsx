@@ -96,6 +96,9 @@ export default function CompanyDetails() {
   const [descCollapsed, setDescCollapsed] = useState(true)
   const [descOverflows, setDescOverflows] = useState(false)
   const descRef = useRef<HTMLDivElement>(null)
+  const [isEditingDescription, setIsEditingDescription] = useState(false)
+  const [descriptionDraft, setDescriptionDraft] = useState('')
+  const [descriptionError, setDescriptionError] = useState<string | null>(null)
 
   useEffect(() => {
     if (typeof document === 'undefined') return
@@ -123,6 +126,46 @@ export default function CompanyDetails() {
     })
     return () => cancelAnimationFrame(rafId)
   }, [company?.description, markdownColorMode, descCollapsed])
+
+  function beginDescriptionEdit() {
+    setDescriptionDraft(company?.description ?? '')
+    setDescriptionError(null)
+    setIsEditingDescription(true)
+  }
+
+  async function saveDescription() {
+    if (!company?._id) return
+    try {
+      setDescriptionError(null)
+      await updateCompanyMutation.mutateAsync({
+        id: company._id,
+        payload: { description: descriptionDraft.trim() || undefined },
+      })
+      setIsEditingDescription(false)
+    } catch (err) {
+      const e = err as { error?: string; message?: string }
+      setDescriptionError(e?.error ?? e?.message ?? 'Could not save description')
+    }
+  }
+
+  useEffect(() => {
+    if (!isEditingDescription) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setIsEditingDescription(false)
+        setDescriptionError(null)
+        return
+      }
+      const key = event.key.toLowerCase()
+      if ((event.ctrlKey || event.metaKey) && key === 's') {
+        event.preventDefault()
+        void saveDescription()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [isEditingDescription, descriptionDraft, company?._id])
 
   const companyJobs = useMemo(() => {
     const rows = (jobsResponse?.data ?? []).filter((job) => job.companyId === id)
@@ -252,7 +295,7 @@ export default function CompanyDetails() {
           <h2 className="font-semibold text-foreground">Description</h2>
           <Button
             type="button"
-            onClick={() => setEditModalOpen(true)}
+            onClick={beginDescriptionEdit}
             variant="ghost"
             size="sm"
             className="h-auto px-0 text-sm text-primary hover:underline"
@@ -310,6 +353,58 @@ export default function CompanyDetails() {
           onSubmit={handleEditSubmit}
           onClose={() => setEditModalOpen(false)}
         />
+      )}
+
+      {isEditingDescription && (
+        <div
+          className="fixed inset-0 z-50 bg-[oklch(0.10_0.008_258)]/70 backdrop-blur-[2px] p-4 md:p-8"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setIsEditingDescription(false)
+              setDescriptionError(null)
+            }
+          }}
+        >
+          <div className="mx-auto flex h-full max-w-6xl flex-col rounded-2xl border border-border bg-card shadow-xl">
+            <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+              <h2 className="font-semibold text-foreground">Edit Description</h2>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  onClick={() => { setIsEditingDescription(false); setDescriptionError(null) }}
+                  variant="outline"
+                  size="sm"
+                  className="text-xs"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  onClick={saveDescription}
+                  disabled={updateCompanyMutation.isPending}
+                  variant="glassPrimary"
+                  size="sm"
+                  className="text-xs"
+                >
+                  {updateCompanyMutation.isPending ? 'Saving…' : 'Save'}
+                </Button>
+              </div>
+            </div>
+            <div className="flex-1 p-5 overflow-hidden" data-color-mode={markdownColorMode}>
+              <MDEditor
+                key={`editor-modal-${markdownColorMode}`}
+                value={descriptionDraft}
+                onChange={(value) => setDescriptionDraft(value ?? '')}
+                height={Math.max(420, (typeof window !== 'undefined' ? window.innerHeight - 220 : 600))}
+                preview="live"
+                visibleDragbar={false}
+              />
+              {descriptionError && (
+                <p className="mt-3 text-sm text-destructive">{descriptionError}</p>
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       {confirmingDelete && (
