@@ -73,7 +73,8 @@ export interface Company {
 
 export interface Note {
   _id?: string
-  jobId: string
+  entityType: string
+  entityId: string
   content: string
   createdAt?: string
   updatedAt?: string

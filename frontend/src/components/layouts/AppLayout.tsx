@@ -2,6 +2,7 @@ import { useState, type Dispatch, type SetStateAction } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { LogOut, Menu, Moon, Sun, X } from 'lucide-react'
 import { useLogoutMutation } from '../../hooks/useAuth'
+import ConfirmDialog from '../ConfirmDialog'
 import { Button } from '../ui/button'
 import Sidebar from './Sidebar'
 
@@ -17,7 +18,6 @@ export default function AppLayout({ theme, setTheme }: Props) {
   const [confirmingLogout, setConfirmingLogout] = useState(false)
 
   async function handleLogout() {
-    setConfirmingLogout(false)
     try { await logoutMutation.mutateAsync() } catch { /* cache cleared in onSettled */ }
     navigate('/login')
   }
@@ -75,26 +75,14 @@ export default function AppLayout({ theme, setTheme }: Props) {
               {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
             </Button>
 
-            {confirmingLogout ? (
-              <div className="flex items-center gap-1.5 pl-1">
-                <span className="text-xs text-muted-foreground">Sign out?</span>
-                <Button size="sm" variant="destructive" onClick={handleLogout}>
-                  Yes
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setConfirmingLogout(false)}>
-                  No
-                </Button>
-              </div>
-            ) : (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => setConfirmingLogout(true)}
-                aria-label="Sign out"
-              >
-                <LogOut className="size-4" />
-              </Button>
-            )}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setConfirmingLogout(true)}
+              aria-label="Sign out"
+            >
+              <LogOut className="size-4" />
+            </Button>
           </div>
         </header>
 
@@ -102,6 +90,17 @@ export default function AppLayout({ theme, setTheme }: Props) {
           <Outlet />
         </main>
       </div>
+
+      {confirmingLogout && (
+        <ConfirmDialog
+          title="Sign out?"
+          message="You'll be returned to the login screen."
+          confirmLabel="Sign out"
+          pending={logoutMutation.isPending}
+          onConfirm={handleLogout}
+          onCancel={() => setConfirmingLogout(false)}
+        />
+      )}
     </div>
   )
 }

@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ExternalLink, Search } from 'lucide-react'
+import CompanyModal, { type CompanyFormData } from '../components/CompanyModal'
 import ListPaginationBar from '../components/ListPaginationBar'
 import PageHeader from '../components/layouts/PageHeader'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
-import { useCompaniesListQuery } from '../hooks/useCompanies'
+import { useCompaniesListQuery, useCreateCompanyMutation } from '../hooks/useCompanies'
 import { getListPageSize, setListPageSize, type ListPageSize } from '../lib/listPageSize'
 import type { CompanyFilters } from '../types'
 
@@ -13,6 +14,17 @@ export default function Companies() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const [limit, setLimit] = useState(() => getListPageSize())
+  const [modalOpen, setModalOpen] = useState(false)
+  const createCompanyMutation = useCreateCompanyMutation()
+
+  async function handleCreate(data: CompanyFormData) {
+    const company = await createCompanyMutation.mutateAsync({
+      name: data.name,
+      website: data.website || undefined,
+      description: data.description || undefined,
+    })
+    if (company._id) navigate(`/companies/${company._id}`, { state: { companiesIndex: companiesIndexPath } })
+  }
 
   const page = Math.max(1, parseInt(searchParams.get('page') ?? '1', 10) || 1)
   const search = searchParams.get('q') ?? ''
@@ -65,6 +77,11 @@ export default function Companies() {
       <PageHeader
         title="Companies"
         description="Review companies in your pipeline and open details for each target."
+        actions={
+          <Button type="button" onClick={() => setModalOpen(true)} variant="glassPrimary">
+            + Add Company
+          </Button>
+        }
       />
 
       <section className="space-y-0">
@@ -115,7 +132,7 @@ export default function Companies() {
                 </p>
                 {total === 0 && !search && (
                   <p className="text-sm text-muted-foreground mt-1">
-                    Add a company when you create or edit an application.
+                    Click <strong>+ Add Company</strong> to get started.
                   </p>
                 )}
               </div>
@@ -190,6 +207,13 @@ export default function Companies() {
         </div>
       )}
       </section>
+
+      {modalOpen && (
+        <CompanyModal
+          onSubmit={handleCreate}
+          onClose={() => setModalOpen(false)}
+        />
+      )}
     </div>
   )
 }

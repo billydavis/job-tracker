@@ -1,32 +1,52 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
+import MDEditor from '@uiw/react-md-editor'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useNotesQuery, useCreateNoteMutation, useUpdateNoteMutation, useDeleteNoteMutation } from '../hooks/useNotes'
+import ConfirmDialog from './ConfirmDialog'
+import { Button } from './ui/button'
 
 interface Props {
-  jobId: string
-  defaultOpen?: boolean
+  entityType: string
+  entityId: string
 }
 
-export default function NotesPanel({ jobId, defaultOpen = false }: Props) {
-  const { data: notes = [], isLoading } = useNotesQuery(jobId)
-  const createMutation = useCreateNoteMutation(jobId)
-  const updateMutation = useUpdateNoteMutation(jobId)
-  const deleteMutation = useDeleteNoteMutation(jobId)
+function formatNoteDate(value?: string): string {
+  if (!value) return ''
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return ''
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short', day: 'numeric', year: 'numeric',
+    hour: 'numeric', minute: '2-digit',
+  }).format(d)
+}
 
-  const [open, setOpen] = useState(defaultOpen)
+export default function NotesPanel({ entityType, entityId }: Props) {
+  const { data: notes = [], isLoading } = useNotesQuery(entityType, entityId)
+  const createMutation = useCreateNoteMutation(entityType, entityId)
+  const updateMutation = useUpdateNoteMutation(entityType, entityId)
+  const deleteMutation = useDeleteNoteMutation(entityType, entityId)
+
+  const [colorMode, setColorMode] = useState<'light' | 'dark'>('light')
+  const [composing, setComposing] = useState(false)
   const [draft, setDraft] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editContent, setEditContent] = useState('')
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
-  async function handleAdd(e: FormEvent) {
-    e.preventDefault()
+  useEffect(() => {
+    const root = document.documentElement
+    const update = () => setColorMode(root.classList.contains('dark') ? 'dark' : 'light')
+    update()
+    const observer = new MutationObserver(update)
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] })
+    return () => observer.disconnect()
+  }, [])
+
+  async function handleCreate() {
     if (!draft.trim()) return
     await createMutation.mutateAsync(draft.trim())
     setDraft('')
-  }
-
-  function startEdit(id: string, content: string) {
-    setEditingId(id)
-    setEditContent(content)
+    setComposing(false)
   }
 
   async function handleUpdate(id: string) {
@@ -35,90 +55,159 @@ export default function NotesPanel({ jobId, defaultOpen = false }: Props) {
     setEditingId(null)
   }
 
-  async function handleDelete(id: string) {
-    await deleteMutation.mutateAsync(id)
+  async function handleDelete() {
+    if (!deletingId) return
+    await deleteMutation.mutateAsync(deletingId)
+    setDeletingId(null)
   }
 
   return (
-    <div className="mt-2">
-      <button
-        onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors"
-      >
-        <span>{open ? '▾' : '▸'}</span>
-        <span>{notes.length === 0 ? 'Add note' : `${notes.length} note${notes.length > 1 ? 's' : ''}`}</span>
-      </button>
+    <div className="rounded-xl border border-border bg-card p-5 space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="font-semibold text-foreground">
+          Notes
+          {notes.length > 0 && (
+            <span className="ml-1.5 text-sm font-normal text-muted-foreground">({notes.length})</span>
+          )}
+        </h2>
+        {!composing && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 gap-1.5 px-2.5 text-xs"
+            onClick={() => { setComposing(true); setEditingId(null) }}
+          >
+            <Plus className="size-3.5" />
+            Add note
+          </Button>
+        )}
+      </div>
 
-      {open && (
-        <div className="mt-2 space-y-2 pl-3 border-l-2 border-border">
-          {isLoading && <p className="text-xs text-muted-foreground">Loading…</p>}
-
-          {notes.map(note => (
-            <div key={note._id} className="flex items-start gap-2">
-              {editingId === note._id ? (
-                <>
-                  <textarea
-                    className="flex-1 text-xs rounded border border-input bg-background text-foreground px-2 py-1 resize-none focus:outline-none focus:ring-1 focus:ring-ring"
-                    rows={2}
-                    value={editContent}
-                    onChange={e => setEditContent(e.target.value)}
-                    autoFocus
-                  />
-                  <div className="flex flex-col gap-1 pt-0.5">
-                    <button
-                      onClick={() => handleUpdate(note._id!)}
-                      disabled={updateMutation.isPending}
-                      className="text-xs text-primary hover:underline disabled:opacity-50"
-                    >
-                      Save
-                    </button>
-                    <button
-                      onClick={() => setEditingId(null)}
-                      className="text-xs text-muted-foreground hover:underline"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p className="flex-1 text-xs text-foreground whitespace-pre-wrap">{note.content}</p>
-                  <div className="flex flex-col gap-1 pt-0.5 shrink-0">
-                    <button
-                      onClick={() => startEdit(note._id!, note.content)}
-                      className="text-xs text-muted-foreground hover:text-primary transition-colors"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => handleDelete(note._id!)}
-                      disabled={deleteMutation.isPending}
-                      className="text-xs text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
-                    >
-                      Del
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          ))}
-
-          <form onSubmit={handleAdd} className="flex gap-2 pt-1">
-            <input
-              className="flex-1 text-xs rounded border border-input bg-background text-foreground px-2 py-1 focus:outline-none focus:ring-1 focus:ring-ring"
+      {composing && (
+        <div className="rounded-xl border border-border overflow-hidden">
+          <div data-color-mode={colorMode}>
+            <MDEditor
               value={draft}
-              onChange={e => setDraft(e.target.value)}
-              placeholder="Add a note…"
+              onChange={(v) => setDraft(v ?? '')}
+              height={180}
+              preview="edit"
+              visibleDragbar={false}
             />
-            <button
-              type="submit"
-              disabled={createMutation.isPending || !draft.trim()}
-              className="text-xs px-2 py-1 bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground rounded transition-colors"
+          </div>
+          <div className="flex justify-end gap-2 px-3 py-2.5 border-t border-border bg-muted/30">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs"
+              onClick={() => { setComposing(false); setDraft('') }}
             >
-              Add
-            </button>
-          </form>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="glassPrimary"
+              size="sm"
+              className="h-7 text-xs"
+              disabled={!draft.trim() || createMutation.isPending}
+              onClick={handleCreate}
+            >
+              {createMutation.isPending ? 'Saving…' : 'Save note'}
+            </Button>
+          </div>
         </div>
+      )}
+
+      {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
+
+      {!isLoading && notes.length === 0 && !composing && (
+        <p className="text-sm text-muted-foreground">No notes yet.</p>
+      )}
+
+      <div className="space-y-3">
+        {notes.map(note => (
+          <div key={note._id} className="rounded-xl border border-border overflow-hidden">
+            {editingId === note._id ? (
+              <>
+                <div data-color-mode={colorMode}>
+                  <MDEditor
+                    value={editContent}
+                    onChange={(v) => setEditContent(v ?? '')}
+                    height={180}
+                    preview="edit"
+                    visibleDragbar={false}
+                  />
+                </div>
+                <div className="flex justify-end gap-2 px-3 py-2.5 border-t border-border bg-muted/30">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs"
+                    onClick={() => setEditingId(null)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="glassPrimary"
+                    size="sm"
+                    className="h-7 text-xs"
+                    disabled={!editContent.trim() || updateMutation.isPending}
+                    onClick={() => handleUpdate(note._id!)}
+                  >
+                    {updateMutation.isPending ? 'Saving…' : 'Save'}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <div className="p-4">
+                <div data-color-mode={colorMode}>
+                  <MDEditor.Markdown
+                    source={note.content}
+                    className="bg-transparent! text-sm"
+                  />
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-3 pt-3 border-t border-border">
+                  <span className="text-xs text-muted-foreground">
+                    {formatNoteDate(note.updatedAt ?? note.createdAt)}
+                    {note.updatedAt && note.updatedAt !== note.createdAt && ' · edited'}
+                  </span>
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => { setEditingId(note._id!); setEditContent(note.content); setComposing(false) }}
+                      className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                      aria-label="Edit note"
+                    >
+                      <Pencil className="size-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeletingId(note._id!)}
+                      className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                      aria-label="Delete note"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {deletingId && (
+        <ConfirmDialog
+          title="Delete note?"
+          message="This note will be permanently deleted."
+          confirmLabel="Delete note"
+          pending={deleteMutation.isPending}
+          onConfirm={handleDelete}
+          onCancel={() => setDeletingId(null)}
+        />
       )}
     </div>
   )

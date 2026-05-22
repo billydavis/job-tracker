@@ -2,18 +2,21 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import MDEditor from '@uiw/react-md-editor'
+import { Pencil } from 'lucide-react'
 import ApplicationJobList from '../components/ApplicationJobList'
-import PageHeader from '../components/layouts/PageHeader'
+import CompanyModal, { type CompanyFormData } from '../components/CompanyModal'
+import ConfirmDialog from '../components/ConfirmDialog'
+import NotesPanel from '../components/NotesPanel'
 import { Button } from '../components/ui/button'
-import { Input } from '../components/ui/input'
 import {
   companiesQueryKey,
   useCompaniesQuery,
   useCompanyQuery,
   useUpdateCompanyMutation,
+  useDeleteCompanyMutation,
 } from '../hooks/useCompanies'
 import { useJobsQuery } from '../hooks/useJobs'
-import type { JobFilters } from '../types'
+import type { Job, JobFilters } from '../types'
 
 /** API max per page; company detail loads all applications for this company in one request when ≤100. */
 const COMPANY_JOBS_LIMIT = 100
@@ -33,15 +36,6 @@ function dateAppliedSort(left: Job, right: Job) {
   return rightTime - leftTime
 }
 
-function isValidHttpUrl(s: string): boolean {
-  try {
-    const u = new URL(s)
-    return u.protocol === 'http:' || u.protocol === 'https:'
-  } catch {
-    return false
-  }
-}
-
 type CompanyDetailsLocationState = { companiesIndex?: string }
 
 export default function CompanyDetails() {
@@ -54,6 +48,7 @@ export default function CompanyDetails() {
   const id = params.id ?? ''
   const [searchParams, setSearchParams] = useSearchParams()
   const jobPage = Math.max(1, parseInt(searchParams.get('page') ?? '1', 10) || 1)
+
   const prevCompanyIdRef = useRef('')
   useEffect(() => {
     if (prevCompanyIdRef.current && prevCompanyIdRef.current !== id) {
@@ -93,11 +88,14 @@ export default function CompanyDetails() {
   })
 
   const updateCompanyMutation = useUpdateCompanyMutation()
+  const deleteCompanyMutation = useDeleteCompanyMutation()
 
   const [markdownColorMode, setMarkdownColorMode] = useState<'light' | 'dark'>('light')
-  const [isEditingDetails, setIsEditingDetails] = useState(false)
-  const [detailsForm, setDetailsForm] = useState({ website: '', description: '' })
-  const [detailsSaveError, setDetailsSaveError] = useState<string | null>(null)
+  const [editModalOpen, setEditModalOpen] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [descCollapsed, setDescCollapsed] = useState(true)
+  const [descOverflows, setDescOverflows] = useState(false)
+  const descRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (typeof document === 'undefined') return
@@ -109,9 +107,22 @@ export default function CompanyDetails() {
     return () => observer.disconnect()
   }, [])
 
-  function invalidateCompanyJobs() {
-    queryClient.invalidateQueries({ queryKey: [...companiesQueryKey, id] })
-  }
+  // Reset collapsed state when navigating between companies
+  useEffect(() => {
+    setDescCollapsed(true)
+    setDescOverflows(false)
+  }, [id])
+
+  // Measure whether the clamped description overflows
+  useEffect(() => {
+    if (!company?.description || !descCollapsed) return
+    const el = descRef.current
+    if (!el) return
+    const rafId = requestAnimationFrame(() => {
+      setDescOverflows(el.scrollHeight > el.clientHeight + 2)
+    })
+    return () => cancelAnimationFrame(rafId)
+  }, [company?.description, markdownColorMode, descCollapsed])
 
   const companyJobs = useMemo(() => {
     const rows = (jobsResponse?.data ?? []).filter((job) => job.companyId === id)
@@ -126,36 +137,18 @@ export default function CompanyDetails() {
   const total = jobsResponse?.total ?? 0
   const totalPages = jobsResponse?.totalPages ?? 1
 
-  function beginEditCompanyDetails() {
-    if (!company) return
-    setDetailsForm({ website: company.website ?? '', description: company.description ?? '' })
-    setDetailsSaveError(null)
-    setIsEditingDetails(true)
-  }
-
-  function cancelEditCompanyDetails() {
-    setIsEditingDetails(false)
-    setDetailsSaveError(null)
-  }
-
-  async function saveCompanyDetails() {
+  async function handleDelete() {
     if (!company?._id) return
-    const w = detailsForm.website.trim()
-    if (w && !isValidHttpUrl(w)) {
-      setDetailsSaveError('Website must be a valid URL (e.g. https://example.com)')
-      return
-    }
-    setDetailsSaveError(null)
-    try {
-      await updateCompanyMutation.mutateAsync({
-        id: company._id,
-        payload: { website: w, description: detailsForm.description },
-      })
-      setIsEditingDetails(false)
-    } catch (err) {
-      const e = err as { error?: string; message?: string }
-      setDetailsSaveError(e?.message ?? e?.error ?? 'Save failed')
-    }
+    await deleteCompanyMutation.mutateAsync(company._id)
+    navigate(companiesIndexPath ?? '/companies')
+  }
+
+  async function handleEditSubmit(data: CompanyFormData) {
+    if (!company?._id) return
+    await updateCompanyMutation.mutateAsync({
+      id: company._id,
+      payload: { name: data.name, website: data.website || undefined, description: data.description || undefined },
+    })
   }
 
   if (companyLoading) {
@@ -168,151 +161,126 @@ export default function CompanyDetails() {
         <p className="text-sm text-destructive">Could not load this company.</p>
         <Button
           type="button"
-          onClick={() => navigate(companiesIndexPath ?? '/jobs')}
+          onClick={() => navigate(companiesIndexPath ?? '/companies')}
           variant="outline"
           size="sm"
         >
-          {companiesIndexPath ? 'Back to companies' : 'Back to applications'}
+          Back to companies
         </Button>
       </div>
     )
   }
 
+  const applicationCountLabel = company.jobCount === undefined && jobsListLoading && !jobsResponse
+    ? 'Loading applications…'
+    : `${applicationTotal} application${applicationTotal === 1 ? '' : 's'} tracked`
+
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={company.name}
-        description={
-          company.jobCount === undefined && jobsListLoading && !jobsResponse
-            ? 'Loading applications…'
-            : `${applicationTotal} application${applicationTotal === 1 ? '' : 's'} tracked`
-        }
-        eyebrow={
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      {/* Header card */}
+      <div className="bg-card rounded-xl border border-border p-5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <Button
+            type="button"
+            onClick={() => { if (companiesIndexPath) navigate(companiesIndexPath); else navigate(-1) }}
+            variant="ghost"
+            size="sm"
+            className="h-auto px-0 text-sm text-muted-foreground hover:text-primary"
+          >
+            ← Back
+          </Button>
+          <Link
+            to={companiesIndexPath ?? '/companies'}
+            className="text-sm text-muted-foreground hover:text-primary transition-colors"
+          >
+            All companies
+          </Link>
+        </div>
+
+        <div className="mt-3 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold text-foreground">{company.name}</h1>
+            <p className="mt-0.5 text-sm text-muted-foreground">{applicationCountLabel}</p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
             <Button
               type="button"
-              onClick={() => { if (companiesIndexPath) navigate(companiesIndexPath); else navigate(-1) }}
-              variant="ghost"
+              onClick={() => setEditModalOpen(true)}
+              variant="outline"
               size="sm"
-              className="h-auto px-0 text-sm text-muted-foreground hover:text-primary"
+              className="h-7 gap-1.5 px-2.5 text-xs"
             >
-              ← Back
+              <Pencil className="size-3.5 shrink-0" aria-hidden />
+              Edit
             </Button>
-            <Link
-              to={companiesIndexPath ?? '/companies'}
-              className="text-sm text-muted-foreground hover:text-primary transition-colors"
+            <Button
+              type="button"
+              onClick={() => setConfirmingDelete(true)}
+              variant="outline"
+              size="sm"
+              className="h-7 px-2.5 text-xs text-destructive hover:text-destructive border-destructive/30 hover:bg-destructive/10"
             >
-              All companies
-            </Link>
-          </div>
-        }
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {isEditingDetails ? (
-              <>
-                <Button
-                  type="button"
-                  onClick={cancelEditCompanyDetails}
-                  disabled={updateCompanyMutation.isPending}
-                  variant="outline"
-                  size="sm"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => void saveCompanyDetails()}
-                  disabled={updateCompanyMutation.isPending}
-                  variant="glassPrimary"
-                  size="sm"
-                >
-                  {updateCompanyMutation.isPending ? 'Saving…' : 'Save'}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  onClick={beginEditCompanyDetails}
-                  variant="outline"
-                  size="sm"
-                >
-                  Edit details
-                </Button>
-                {company.website ? (
-                  <Button asChild variant="outline" size="sm">
-                    <a href={company.website} target="_blank" rel="noreferrer">
-                      Visit website ↗
-                    </a>
-                  </Button>
-                ) : null}
-              </>
-            )}
-          </div>
-        }
-      />
-
-      <div className="bg-card rounded-xl border border-border p-5">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-          <div className="rounded-lg border border-border px-3 py-2">
-            <p className="text-xs text-muted-foreground">Website</p>
-            {isEditingDetails ? (
-              <Input
-                type="text"
-                inputMode="url"
-                autoComplete="off"
-                value={detailsForm.website}
-                onChange={(e) => setDetailsForm((f) => ({ ...f, website: e.target.value }))}
-                placeholder="https://example.com (leave empty to remove)"
-                className="mt-1.5"
-              />
-            ) : (
-              <p className="mt-0.5 break-all text-foreground">
-                {company.website || 'Not set'}
-              </p>
-            )}
-          </div>
-          <div className="rounded-lg border border-border px-3 py-2">
-            <p className="text-xs text-muted-foreground">Created</p>
-            <p className="mt-0.5 text-foreground">{formatDate(company.createdAt)}</p>
+              Delete
+            </Button>
           </div>
         </div>
 
-        <div className="mt-4 border-t border-border pt-4">
-          <p className="mb-2 text-xs font-medium text-muted-foreground">Description</p>
-          {isEditingDetails ? (
-            <div data-color-mode={markdownColorMode} className="min-w-0">
-              <MDEditor
-                key={`company-desc-${markdownColorMode}`}
-                value={detailsForm.description}
-                onChange={(v) => setDetailsForm((f) => ({ ...f, description: v ?? '' }))}
-                height={220}
-                preview="live"
-                visibleDragbar={false}
-              />
-            </div>
-          ) : (
-            <div
-              data-color-mode={markdownColorMode}
-              className="max-h-72 overflow-y-auto rounded-lg border border-border bg-muted/40 px-3 py-2"
-            >
-              {company.description ? (
-                <MDEditor.Markdown
-                  source={company.description}
-                  className="bg-transparent!"
-                />
-              ) : (
-                <p className="text-sm text-muted-foreground">No description yet.</p>
-              )}
-            </div>
+        <div className="mt-4 pt-4 border-t border-border flex flex-wrap gap-x-5 gap-y-1.5">
+          {company.website && (
+            <span className="text-sm">
+              <span className="text-muted-foreground">Website: </span>
+              <a
+                href={company.website}
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary hover:underline"
+              >
+                {company.website}
+              </a>
+            </span>
           )}
+          <span className="text-sm">
+            <span className="text-muted-foreground">Added: </span>
+            <span className="text-foreground">{formatDate(company.createdAt)}</span>
+          </span>
         </div>
+      </div>
 
-        {detailsSaveError && (
-          <p className="mt-3 text-sm text-destructive">{detailsSaveError}</p>
+      {/* Description */}
+      <div className="rounded-xl border border-border bg-card p-5">
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <h2 className="font-semibold text-foreground">Description</h2>
+          <Button
+            type="button"
+            onClick={() => setEditModalOpen(true)}
+            variant="ghost"
+            size="sm"
+            className="h-auto px-0 text-sm text-primary hover:underline"
+          >
+            Edit
+          </Button>
+        </div>
+        {company.description ? (
+          <div data-color-mode={markdownColorMode}>
+            <div ref={descRef} className={descCollapsed ? 'line-clamp-8' : ''}>
+              <MDEditor.Markdown source={company.description} className="bg-transparent!" />
+            </div>
+            {descOverflows && (
+              <button
+                type="button"
+                onClick={() => setDescCollapsed(c => !c)}
+                className="mt-2 text-sm text-primary hover:underline"
+              >
+                {descCollapsed ? 'See more' : 'See less'}
+              </button>
+            )}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">No description yet.</p>
         )}
       </div>
 
+      {/* Applications */}
       <div className="min-w-0">
         <h2 className="mb-4 text-xl font-semibold text-foreground">Applications</h2>
         <ApplicationJobList
@@ -333,6 +301,31 @@ export default function CompanyDetails() {
         />
       </div>
 
+      {/* Notes */}
+      <NotesPanel entityType="company" entityId={company._id ?? ''} />
+
+      {editModalOpen && (
+        <CompanyModal
+          company={company}
+          onSubmit={handleEditSubmit}
+          onClose={() => setEditModalOpen(false)}
+        />
+      )}
+
+      {confirmingDelete && (
+        <ConfirmDialog
+          title="Delete this company?"
+          message={
+            applicationTotal > 0
+              ? `"${company.name}" will be permanently deleted along with its ${applicationTotal} application${applicationTotal === 1 ? '' : 's'} and all associated notes.`
+              : `"${company.name}" will be permanently deleted.`
+          }
+          confirmLabel="Delete company"
+          pending={deleteCompanyMutation.isPending}
+          onConfirm={handleDelete}
+          onCancel={() => setConfirmingDelete(false)}
+        />
+      )}
     </div>
   )
 }
