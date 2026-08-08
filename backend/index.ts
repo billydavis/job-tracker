@@ -5,6 +5,7 @@ import usersRouter from './routes/users';
 import jobsRouter from './routes/jobs';
 import notesRouter from './routes/notes';
 import companiesRouter from './routes/companies';
+import backupRouter from './routes/backup';
 import authRouter from './routes/auth';
 import auth from './middleware/auth';
 import { logger } from './utils/logger';
@@ -64,10 +65,13 @@ app.use('/api/companies', auth);
 app.use('/api/companies/*', auth);
 app.use('/api/notes', auth);
 app.use('/api/notes/*', auth);
+app.use('/api/backup', auth);
+app.use('/api/backup/*', auth);
 
 app.route('/api/jobs', jobsRouter);
 app.route('/api/notes', notesRouter);
 app.route('/api/companies', companiesRouter);
+app.route('/api/backup', backupRouter);
 
 // In production, serve the built React app. API routes registered above take
 // priority. The second handler is the SPA fallback for client-side routes.

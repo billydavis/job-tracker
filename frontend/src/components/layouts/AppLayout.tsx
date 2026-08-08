@@ -25,7 +25,7 @@ export default function AppLayout({ theme, setTheme }: Props) {
   return (
     <div className="flex min-h-screen bg-background">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-border bg-sidebar">
+      <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-border bg-sidebar sticky top-0 h-screen overflow-y-auto">
         <Sidebar />
       </aside>
 

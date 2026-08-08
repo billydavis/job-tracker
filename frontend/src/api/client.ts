@@ -206,9 +206,49 @@ export function deleteNote(id: string): Promise<void> {
   return request(`/api/notes/${id}`, { method: 'DELETE' }) as Promise<void>
 }
 
+// ── Backup ────────────────────────────────────────────────────────────────────
+
+export async function downloadBackup(): Promise<void> {
+  const res = await fetch(`${BASE}/api/backup`, { credentials: 'include' })
+  if (!res.ok) throw await buildError(res)
+  const blob = await res.blob()
+  const disposition = res.headers.get('content-disposition') ?? ''
+  const match = disposition.match(/filename="?([^"]+)"?/)
+  const filename = match?.[1] ?? `job-tracker-backup-${new Date().toISOString().slice(0, 10)}.json`
+
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
+}
+
+export interface RestoreResult {
+  ok: boolean
+  restored: { companies: number; jobs: number; notes: number }
+}
+
+export async function restoreBackup(file: File): Promise<RestoreResult> {
+  const text = await file.text()
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    throw { status: 400, message: 'That file is not valid JSON.' } as ApiError
+  }
+  return request('/api/backup/restore', {
+    method: 'POST',
+    body: JSON.stringify(parsed),
+  }) as Promise<RestoreResult>
+}
+
 export default {
   login, register, me, logout,
   getJobs, getJob, createJob, updateJob, deleteJob, getJobStats,
   getCompaniesSelect, getCompanies, getCompany, createCompany, updateCompany, deleteCompany,
   getNotes, createNote, updateNote, deleteNote,
+  downloadBackup, restoreBackup,
 }

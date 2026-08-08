@@ -1,11 +1,15 @@
 import { NavLink } from 'react-router-dom'
-import { Briefcase, Building2, LayoutDashboard } from 'lucide-react'
+import { Briefcase, Building2, LayoutDashboard, Settings } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/jobs', label: 'Applications', icon: Briefcase },
   { to: '/companies', label: 'Companies', icon: Building2 },
+]
+
+const bottomNavItems = [
+  { to: '/settings', label: 'Settings', icon: Settings },
 ]
 
 interface SidebarProps {
@@ -20,6 +24,27 @@ export default function Sidebar({ onNavClick }: SidebarProps) {
       </div>
       <ul className="flex-1 space-y-0.5 px-2">
         {navItems.map(({ to, label, icon: Icon }) => (
+          <li key={to}>
+            <NavLink
+              to={to}
+              onClick={onNavClick}
+              className={({ isActive }) =>
+                cn(
+                  'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-primary/10 text-primary'
+                    : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                )
+              }
+            >
+              <Icon className="size-4 shrink-0" />
+              {label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+      <ul className="space-y-0.5 px-2 pt-2 mt-2 border-t border-border">
+        {bottomNavItems.map(({ to, label, icon: Icon }) => (
           <li key={to}>
             <NavLink
               to={to}

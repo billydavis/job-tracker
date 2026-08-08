@@ -6,6 +6,7 @@ import JobDetails from './pages/JobDetails'
 import Companies from './pages/Companies'
 import CompanyDetails from './pages/CompanyDetails'
 import Dashboard from './pages/Dashboard'
+import Settings from './pages/Settings'
 import ProtectedRoute from './components/routes/ProtectedRoute'
 import PublicOnlyRoute from './components/routes/PublicOnlyRoute'
 import AuthLayout from './components/layouts/AuthLayout'
@@ -60,6 +61,7 @@ export default function App() {
         <Route path="/jobs/:id" element={<JobDetails />} />
         <Route path="/companies" element={<Companies />} />
         <Route path="/companies/:id" element={<CompanyDetails />} />
+        <Route path="/settings" element={<Settings />} />
       </Route>
 
       <Route path="*" element={<Navigate to={user ? '/dashboard' : '/login'} replace />} />
