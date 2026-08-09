@@ -1,6 +1,14 @@
-# Job Tracker
+<p align="center">
+  <img src="frontend/public/job-hunter512x512.png" alt="Job Tracker logo" width="120" />
+</p>
 
-A personal job-application tracker I built and actively use during my job search. It lets me track applications, companies, and notes across every stage of the hiring process. The app is containerized with Docker and deployed on a DigitalOcean droplet.
+<h1 align="center">Job Tracker</h1>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
+</p>
+
+A personal job-application tracker I built and actively used during my job search. It lets me track applications, companies, and notes across every stage of the hiring process. The app is containerized with Docker and was deployed on a DigitalOcean droplet (since taken down).
 
 I'm a .NET developer with many years of experience who was recently laid off. I built this project for its practical utility, but also as an opportunity to venture outside my usual stack — exploring TypeScript, Bun, React, and MongoDB — and to learn how to work effectively with AI-assisted development tools like Claude Code. The main thing I want any potential employer to take away is that I'm still hungry to learn and not afraid to pick up new tools and technologies.
 
@@ -69,3 +77,7 @@ docker compose up --build
 
 - `backend/` — Bun + TypeScript API server, database layer, auth, and routes
 - `frontend/` — Vite + React app with Radix UI components
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
